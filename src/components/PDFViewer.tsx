@@ -49,18 +49,18 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
   return (
     <div className="flex flex-col h-full bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
       {/* Header/Controls */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-brand-border bg-white shrink-0 z-10 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="p-2 bg-brand-accent/10 text-brand-accent rounded hidden md:block border border-brand-accent/10">
+      <div className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-brand-border bg-white shrink-0 z-10 shadow-sm">
+        <div className="flex items-center gap-3 md:gap-4">
+          <div className="p-2 bg-brand-accent/10 text-brand-accent rounded hidden lg:block border border-brand-accent/10">
             <FileText size={20} />
           </div>
           <div className="flex flex-col">
-            <h2 className="text-sm font-sans font-bold tracking-tight truncate max-w-[200px] md:max-w-md text-brand-text uppercase">
+            <h2 className="text-xs md:text-sm font-sans font-bold tracking-tight truncate max-w-[150px] sm:max-w-xs md:max-w-md text-brand-text uppercase">
               {title}
             </h2>
             {numPages && (
-              <span className="text-[9px] font-mono opacity-40 uppercase tracking-widest font-bold">
-                پڕۆتۆکۆڵ // کۆی {numPages} پەڕە
+              <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-widest font-bold">
+                پەڕە {numPages}
               </span>
             )}
           </div>
@@ -98,7 +98,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
             {onClose && (
               <button 
                 onClick={onClose}
-                className="h-9 px-6 bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-bold uppercase tracking-widest rounded transition-all shadow-lg shadow-amber-900/10 active:scale-95"
+                className="h-8 md:h-9 px-4 md:px-6 bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-bold uppercase tracking-widest rounded transition-all shadow-lg shadow-amber-900/10 active:scale-95"
               >
                 داخستن
               </button>
@@ -112,15 +112,15 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
         <motion.div 
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col gap-8 max-w-full"
+          className="flex flex-col gap-4 md:gap-8 max-w-full"
         >
           <Document
             file={url}
             onLoadSuccess={onDocumentLoadSuccess}
             loading={
-              <div className="flex flex-col items-center justify-center py-40 px-20 gap-6 bg-white rounded-2xl shadow-2xl border border-brand-border">
+              <div className="flex flex-col items-center justify-center py-20 md:py-40 px-10 md:px-20 gap-6 bg-white rounded-2xl shadow-2xl border border-brand-border">
                 <div className="relative">
-                   <div className="w-12 h-12 border-2 border-brand-accent/20 rounded-full animate-[spin_3s_linear_infinite]" />
+                   <div className="w-10 h-10 md:w-12 md:h-12 border-2 border-brand-accent/20 rounded-full animate-[spin_3s_linear_infinite]" />
                    <div className="absolute inset-0 flex items-center justify-center">
                       <div className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
                    </div>
@@ -130,13 +130,14 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
             }
           >
             {Array.from({ length: numPages || 0 }, (_, index) => (
-              <div key={`page_${index + 1}`} className="shadow-2xl border border-brand-border mb-8 last:mb-0">
+              <div key={`page_${index + 1}`} className="shadow-2xl border border-brand-border mb-4 md:mb-8 last:mb-0 max-w-full overflow-hidden">
                 <Page 
                   pageNumber={index + 1} 
                   scale={scale} 
+                  width={window.innerWidth < 768 ? window.innerWidth - 32 : undefined}
                   renderAnnotationLayer={true}
                   renderTextLayer={true}
-                  className="bg-white rounded-sm overflow-hidden"
+                  className="bg-white rounded-sm"
                 />
               </div>
             ))}
@@ -145,23 +146,23 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
       </div>
 
       {/* Mobile Footer (Zoom Only) */}
-      <div className="md:hidden flex items-center justify-center px-8 py-6 border-t border-brand-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <div className="md:hidden flex items-center justify-center px-6 py-4 border-t border-brand-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
          <div className="flex items-center gap-4 w-full justify-center">
-            <div className="flex flex-col items-center bg-brand-surface rounded border border-brand-border h-12 shadow-sm px-2">
+            <div className="flex items-center bg-brand-surface rounded-lg border border-brand-border h-11 shadow-sm px-1">
               <button 
                 onClick={() => changeScale(-0.2)} 
-                className="p-3 hover:bg-black/5 transition-colors"
+                className="p-2 hover:bg-black/5 transition-colors border-l border-brand-border"
               >
-                <ZoomOut size={20} className="text-brand-text" />
+                <ZoomOut size={18} className="text-brand-text" />
               </button>
-              <div className="px-4 text-xs font-sans min-w-[5ch] text-center opacity-80 font-bold">
+              <div className="px-3 text-xs font-sans min-w-[5ch] text-center opacity-80 font-bold">
                 {Math.round(scale * 100)}%
               </div>
               <button 
                 onClick={() => changeScale(0.2)} 
-                className="p-3 hover:bg-black/5 transition-colors"
+                className="p-2 hover:bg-black/5 transition-colors border-r border-brand-border"
               >
-                <ZoomIn size={20} className="text-brand-text" />
+                <ZoomIn size={18} className="text-brand-text" />
               </button>
             </div>
          </div>
