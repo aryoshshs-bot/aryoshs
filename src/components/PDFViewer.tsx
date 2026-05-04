@@ -1,0 +1,171 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState } from 'react';
+import { Document, Page, pdfjs } from 'react-pdf';
+import 'react-pdf/dist/Page/AnnotationLayer.css';
+import 'react-pdf/dist/Page/TextLayer.css';
+import { 
+  ChevronLeft, 
+  ChevronRight, 
+  ZoomIn, 
+  ZoomOut, 
+  Maximize, 
+  Minimize,
+  Download,
+  Loader2,
+  FileText
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+
+// Set up the worker for PDF.js
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+
+interface PDFViewerProps {
+  url: string;
+  title: string;
+  onClose?: () => void;
+}
+
+export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
+  const [numPages, setNumPages] = useState<number | null>(null);
+  const [scale, setScale] = useState(1.0);
+  const [isLoading, setIsLoading] = useState(true);
+
+  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
+    setNumPages(numPages);
+    setIsLoading(false);
+  }
+
+  const changeScale = (delta: number) => {
+    setScale(prevScale => {
+        const next = prevScale + delta;
+        return Math.max(0.5, Math.min(3, next));
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
+      {/* Header/Controls */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-brand-border bg-white shrink-0 z-10 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="p-2 bg-brand-accent/10 text-brand-accent rounded hidden md:block border border-brand-accent/10">
+            <FileText size={20} />
+          </div>
+          <div className="flex flex-col">
+            <h2 className="text-sm font-sans font-bold tracking-tight truncate max-w-[200px] md:max-w-md text-brand-text uppercase">
+              {title}
+            </h2>
+            {numPages && (
+              <span className="text-[9px] font-mono opacity-40 uppercase tracking-widest font-bold">
+                Protocol // Total {numPages} Pages
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 md:gap-5">
+          {/* Zoom Controls */}
+          <div className="hidden sm:flex items-center bg-brand-surface rounded border border-brand-border h-9 shadow-sm">
+            <button 
+              onClick={() => changeScale(-0.2)} 
+              className="px-2.5 h-full hover:bg-black/5 transition-colors border-r border-brand-border"
+            >
+              <ZoomOut size={16} />
+            </button>
+            <div className="px-3 text-[10px] font-mono min-w-[5ch] text-center opacity-60 font-bold">
+              {Math.round(scale * 100)}%
+            </div>
+            <button 
+              onClick={() => changeScale(0.2)} 
+              className="px-2.5 h-full hover:bg-black/5 transition-colors border-l border-brand-border"
+            >
+              <ZoomIn size={16} />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <a 
+              href={url} 
+              download={title}
+              className="h-9 px-3 flex items-center justify-center hover:bg-black/5 rounded border border-brand-border transition-colors hidden lg:flex shadow-sm"
+              title="Archive Download"
+            >
+              <Download size={16} className="opacity-60 text-brand-text" />
+            </a>
+            {onClose && (
+              <button 
+                onClick={onClose}
+                className="h-9 px-6 bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-black uppercase tracking-widest rounded transition-all shadow-lg shadow-amber-900/10 active:scale-95"
+              >
+                Exit Viewer
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Viewer Area */}
+      <div className="flex-1 overflow-auto bg-slate-100 flex justify-center p-4 md:p-12 scrollbar-hide">
+        <motion.div 
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col gap-8 max-w-full"
+        >
+          <Document
+            file={url}
+            onLoadSuccess={onDocumentLoadSuccess}
+            loading={
+              <div className="flex flex-col items-center justify-center py-40 px-20 gap-6 bg-white rounded-2xl shadow-2xl border border-brand-border">
+                <div className="relative">
+                   <div className="w-12 h-12 border-2 border-brand-accent/20 rounded-full animate-[spin_3s_linear_infinite]" />
+                   <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
+                   </div>
+                </div>
+                <span className="text-[10px] font-mono uppercase tracking-[0.4em] opacity-30 font-bold">Retrieving Archive</span>
+              </div>
+            }
+          >
+            {Array.from({ length: numPages || 0 }, (_, index) => (
+              <div key={`page_${index + 1}`} className="shadow-2xl border border-brand-border mb-8 last:mb-0">
+                <Page 
+                  pageNumber={index + 1} 
+                  scale={scale} 
+                  renderAnnotationLayer={true}
+                  renderTextLayer={true}
+                  className="bg-white rounded-sm overflow-hidden"
+                />
+              </div>
+            ))}
+          </Document>
+        </motion.div>
+      </div>
+
+      {/* Mobile Footer (Zoom Only) */}
+      <div className="md:hidden flex items-center justify-center px-8 py-6 border-t border-brand-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+         <div className="flex items-center gap-4 w-full justify-center">
+            <div className="flex items-center bg-brand-surface rounded border border-brand-border h-12 shadow-sm px-2">
+              <button 
+                onClick={() => changeScale(-0.2)} 
+                className="p-3 hover:bg-black/5 transition-colors"
+              >
+                <ZoomOut size={20} className="text-brand-text" />
+              </button>
+              <div className="px-4 text-xs font-mono min-w-[5ch] text-center opacity-80 font-black">
+                {Math.round(scale * 100)}%
+              </div>
+              <button 
+                onClick={() => changeScale(0.2)} 
+                className="p-3 hover:bg-black/5 transition-colors"
+              >
+                <ZoomIn size={20} className="text-brand-text" />
+              </button>
+            </div>
+         </div>
+      </div>
+    </div>
+  );
+}
