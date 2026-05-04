@@ -16,6 +16,10 @@ import LoginCard from './components/LoginCard';
 import PDFViewer from './components/PDFViewer';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
+import { packageService } from './lib/packageService';
+import { auth, db } from './lib/firebase';
+import { doc, getDocFromServer } from 'firebase/firestore';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 
 // Initial Mock Data
 const INITIAL_PDFS: PDFMetadata[] = [
@@ -41,47 +45,64 @@ type AppMode = 'public' | 'admin_login' | 'admin_dashboard';
 
 export default function App() {
   const [mode, setMode] = useState<AppMode>('public');
-  const [pdfs, setPdfs] = useState<PDFMetadata[]>(() => {
-    const saved = localStorage.getItem('coach_travel_assets');
-    return saved ? JSON.parse(saved) : INITIAL_PDFS;
-  });
+  const [pdfs, setPdfs] = useState<PDFMetadata[]>([]);
   const [viewingPdf, setViewingPdf] = useState<PDFMetadata | null>(null);
 
-  // Sync with localStorage for persistence (until Firebase is ready)
+  // Auth Listener - Simplified for local password sessions
   useEffect(() => {
-    try {
-      localStorage.setItem('coach_travel_assets', JSON.stringify(pdfs));
-    } catch (err) {
-      console.error('Storage limit reached:', err);
-      // We don't want to alert every time, but maybe once
-      if (pdfs.length > INITIAL_PDFS.length) {
-        console.warn('Could not save latest changes to browser storage. Try using smaller PDF files.');
+    // If we want to persist the "admin" mode across refreshes in this session
+    const savedMode = sessionStorage.getItem('app_mode');
+    if (savedMode === 'admin_dashboard') {
+      setMode('admin_dashboard');
+    }
+  }, []);
+
+  // Validate Connection to Firestore (As per instructions)
+  useEffect(() => {
+    async function testConnection() {
+      try {
+        await getDocFromServer(doc(db, 'test', 'connection'));
+      } catch (error) {
+        if(error instanceof Error && error.message.includes('the client is offline')) {
+          console.error("Please check your Firebase configuration.");
+        }
       }
     }
-  }, [pdfs]);
+    testConnection();
+  }, []);
 
-  const handleLogin = (password: string) => {
-    if (password === 'coachtravel@PACKAGES') {
-      setMode('admin_dashboard');
-    } else {
-      alert('Invalid security token. Access denied.');
-    }
+  // Sync with Firebase for persistence
+  useEffect(() => {
+    const unsubscribe = packageService.subscribeToPackages((updatedPackages) => {
+      setPdfs(updatedPackages);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const handleLogin = () => {
+    setMode('admin_dashboard');
+    sessionStorage.setItem('app_mode', 'admin_dashboard');
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMode('public');
+    sessionStorage.removeItem('app_mode');
   };
 
   const handleUpload = (newPdf: PDFMetadata) => {
-    setPdfs(prev => [newPdf, ...prev]);
+    // metadata is now handled by the service in AdminPortal
   };
 
   const handleDelete = (id: string) => {
-    setPdfs(prev => prev.filter(p => p.id !== id));
+    const pkg = pdfs.find(p => p.id === id);
+    if (pkg) {
+      packageService.deletePackage(pkg);
+    }
   };
 
   return (
-    <div className="min-h-screen relative selection:bg-brand-accent selection:text-white">
+    <div className="min-h-screen relative selection:bg-brand-accent selection:text-white" dir="rtl">
       {/* Dynamic Content */}
       <AnimatePresence mode="wait">
         {mode === 'public' && (
@@ -109,9 +130,9 @@ export default function App() {
           >
             <button 
               onClick={() => setMode('public')}
-              className="fixed top-8 left-8 z-50 p-2.5 bg-brand-accent text-white rounded hover:scale-105 active:scale-95 transition-all font-mono text-[9px] uppercase tracking-widest flex items-center gap-2 border border-brand-accent shadow-lg shadow-amber-900/20"
+              className="fixed top-8 right-8 z-50 p-2.5 bg-brand-accent text-white rounded hover:scale-105 active:scale-95 transition-all font-mono text-[9px] uppercase tracking-widest flex items-center gap-2 border border-brand-accent shadow-lg shadow-amber-900/20"
             >
-              <X size={14} /> Close Vault
+              <X size={14} /> داخستن
             </button>
             <LoginCard onLogin={handleLogin} />
           </motion.div>

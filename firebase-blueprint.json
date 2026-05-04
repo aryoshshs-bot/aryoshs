@@ -1,0 +1,25 @@
+{
+  "entities": {
+    "PDFPackage": {
+      "title": "PDF Package",
+      "description": "Metadata for a travel itinerary PDF and its thumbnail.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string", "description": "Base64 data URL for the PDF" },
+        "thumbnail": { "type": "string", "description": "Base64 data URL for the thumbnail image" },
+        "uploadDate": { "type": "number" },
+        "size": { "type": "number" },
+        "authorId": { "type": "string" }
+      },
+      "required": ["id", "title", "url", "uploadDate", "authorId"]
+    }
+  },
+  "firestore": {
+    "/packages/{packageId}": {
+      "schema": "PDFPackage",
+      "description": "Publicly accessible travel itinerary packages."
+    }
+  }
+}

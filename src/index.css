@@ -2,8 +2,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-arabic: "IBM Plex Sans Arabic", serif;
+  --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   
   --color-brand-bg: #FFFFFF;
@@ -17,7 +16,7 @@
 
 @layer base {
   body {
-    @apply bg-brand-bg text-brand-text antialiased;
+    @apply bg-brand-bg text-brand-text antialiased font-bold;
   }
 }
 

@@ -60,7 +60,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
             </h2>
             {numPages && (
               <span className="text-[9px] font-mono opacity-40 uppercase tracking-widest font-bold">
-                Protocol // Total {numPages} Pages
+                پڕۆتۆکۆڵ // کۆی {numPages} پەڕە
               </span>
             )}
           </div>
@@ -68,7 +68,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
 
         <div className="flex items-center gap-3 md:gap-5">
           {/* Zoom Controls */}
-          <div className="hidden sm:flex items-center bg-brand-surface rounded border border-brand-border h-9 shadow-sm">
+          <div className="hidden sm:flex items-center bg-brand-surface rounded border border-brand-border h-9 shadow-sm" dir="ltr">
             <button 
               onClick={() => changeScale(-0.2)} 
               className="px-2.5 h-full hover:bg-black/5 transition-colors border-r border-brand-border"
@@ -91,16 +91,16 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
               href={url} 
               download={title}
               className="h-9 px-3 flex items-center justify-center hover:bg-black/5 rounded border border-brand-border transition-colors hidden lg:flex shadow-sm"
-              title="Archive Download"
+              title="دابەزاندنی ئەرشیف"
             >
               <Download size={16} className="opacity-60 text-brand-text" />
             </a>
             {onClose && (
               <button 
                 onClick={onClose}
-                className="h-9 px-6 bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-black uppercase tracking-widest rounded transition-all shadow-lg shadow-amber-900/10 active:scale-95"
+                className="h-9 px-6 bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-bold uppercase tracking-widest rounded transition-all shadow-lg shadow-amber-900/10 active:scale-95"
               >
-                Exit Viewer
+                داخستن
               </button>
             )}
           </div>
@@ -125,7 +125,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
                       <div className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
                    </div>
                 </div>
-                <span className="text-[10px] font-mono uppercase tracking-[0.4em] opacity-30 font-bold">Retrieving Archive</span>
+                <span className="text-[10px] font-sans uppercase tracking-[0.4em] opacity-30 font-bold">وەرگرتنەوەی ئەرشیف</span>
               </div>
             }
           >
@@ -147,14 +147,14 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
       {/* Mobile Footer (Zoom Only) */}
       <div className="md:hidden flex items-center justify-center px-8 py-6 border-t border-brand-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
          <div className="flex items-center gap-4 w-full justify-center">
-            <div className="flex items-center bg-brand-surface rounded border border-brand-border h-12 shadow-sm px-2">
+            <div className="flex flex-col items-center bg-brand-surface rounded border border-brand-border h-12 shadow-sm px-2">
               <button 
                 onClick={() => changeScale(-0.2)} 
                 className="p-3 hover:bg-black/5 transition-colors"
               >
                 <ZoomOut size={20} className="text-brand-text" />
               </button>
-              <div className="px-4 text-xs font-mono min-w-[5ch] text-center opacity-80 font-black">
+              <div className="px-4 text-xs font-sans min-w-[5ch] text-center opacity-80 font-bold">
                 {Math.round(scale * 100)}%
               </div>
               <button 

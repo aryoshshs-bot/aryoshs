@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, User } from '../types';
+import { packageService } from '../lib/packageService';
 
 interface AdminPortalProps {
   onLogout: () => void;
@@ -82,63 +83,48 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     reader.readAsDataURL(file);
   };
 
-  const confirmUpload = () => {
+  const confirmUpload = async () => {
     if (!pendingFile || !uploadTitle.trim()) return;
 
     setIsUploading(true);
     setShowUploadModal(false);
 
-    // Simulate upload delay
-    setTimeout(() => {
-      try {
-        if (pendingFile.size + (thumbnailFile?.size || 0) > 2 * 1024 * 1024) {
-          alert('Warning: Total package size is large. Browser storage (localStorage) is limited. Highly recommended to use small files or set up a real database.');
-        }
-
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const url = event.target?.result as string;
-          
-          const finalizeUpload = (thumbUrl?: string) => {
-            const newPdf: PDFMetadata = {
-              id: Math.random().toString(36).substring(7),
-              title: uploadTitle.trim(),
-              url: url,
-              thumbnail: thumbUrl,
-              uploadDate: Date.now(),
-              size: pendingFile.size,
-              authorId: 'admin'
-            };
-            onUpload(newPdf);
-            setIsUploading(false);
-            setPendingFile(null);
-            setThumbnailFile(null);
-            setThumbnailPreview(null);
-            setUploadTitle('');
-            if (fileInputRef.current) fileInputRef.current.value = '';
-          };
-
-          if (thumbnailFile) {
-            const thumbReader = new FileReader();
-            thumbReader.onload = (thumbEvent) => {
-              finalizeUpload(thumbEvent.target?.result as string);
-            };
-            thumbReader.readAsDataURL(thumbnailFile);
-          } else {
-            finalizeUpload();
-          }
-        };
-        reader.onerror = () => {
-          alert('Failed to read the file. Please try again.');
-          setIsUploading(false);
-        };
-        reader.readAsDataURL(pendingFile);
-      } catch (err) {
-        console.error('Upload error:', err);
-        alert('An unexpected error occurred during upload.');
-        setIsUploading(false);
+    try {
+      const packageId = Math.random().toString(36).substring(7);
+      
+      // 1. Upload PDF to Storage
+      const pdfUrl = await packageService.uploadFile(pendingFile, `pdfs/${packageId}.pdf`);
+      
+      // 2. Upload Thumbnail if exists
+      let thumbUrl = undefined;
+      if (thumbnailFile) {
+        thumbUrl = await packageService.uploadFile(thumbnailFile, `thumbnails/${packageId}`);
       }
-    }, 1500);
+
+      const newPdf: PDFMetadata = {
+        id: packageId,
+        title: uploadTitle.trim(),
+        url: pdfUrl,
+        thumbnail: thumbUrl,
+        uploadDate: Date.now(),
+        size: pendingFile.size,
+        authorId: 'admin'
+      };
+
+      // 3. Save Metadata to Firestore
+      await packageService.addPackage(newPdf);
+
+      setIsUploading(false);
+      setPendingFile(null);
+      setThumbnailFile(null);
+      setThumbnailPreview(null);
+      setUploadTitle('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    } catch (err) {
+      console.error('Upload error:', err);
+      alert('Failed to upload package. Please try again.');
+      setIsUploading(false);
+    }
   };
 
   const confirmDelete = () => {
@@ -155,50 +141,50 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         <div className="flex items-center gap-4">
           <img 
             src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
-            alt="Coach Travel Logo" 
+            alt="لوگۆی کۆچ تراڤڵ" 
             className="h-10 w-auto object-contain"
             referrerPolicy="no-referrer"
           />
-          <span className="font-sans text-xl tracking-tight font-black text-brand-text uppercase border-l border-brand-border pl-4">Admin Portal</span>
+          <span className="font-sans text-xl tracking-tight font-bold text-brand-text uppercase border-r border-brand-border pr-4">پۆرتاڵی ئەدمین</span>
         </div>
-        <div className="flex items-center gap-6 text-sm">
+        <div className="flex items-center gap-6 text-sm font-bold">
           <span className="opacity-60 flex items-center gap-2">
-            System Status: <span className="text-emerald-600 font-bold">Operational</span>
+            دۆخی سیستەم: <span className="text-emerald-600 font-bold">چالاکە</span>
           </span>
           <div className="h-4 w-[1px] bg-brand-border"></div>
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-full bg-brand-surface flex items-center justify-center border border-brand-border">
                <UserIcon size={12} className="text-brand-accent" />
             </div>
-            <span className="font-bold text-xs opacity-80 uppercase tracking-widest font-mono">Administrator</span>
+            <span className="font-bold text-xs opacity-80 uppercase tracking-widest font-sans">بەڕێوەبەر</span>
           </div>
         </div>
       </nav>
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden text-right" dir="rtl">
         {/* Sidebar Navigation */}
-        <aside className="w-64 border-r border-brand-border bg-brand-surface p-6 flex flex-col gap-8 shrink-0">
+        <aside className="w-64 border-l border-brand-border bg-brand-surface p-6 flex flex-col gap-8 shrink-0">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-brand-muted mb-4 font-mono font-bold">Management</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-brand-muted mb-4 font-sans font-bold">بەڕێوەبردن</p>
             <ul className="space-y-2">
               <li className="bg-white border border-brand-border px-4 py-2.5 rounded-xl text-brand-accent flex items-center gap-3 text-xs font-bold uppercase tracking-widest shadow-sm">
                 <Database size={16} />
-                Documents
+                بەڵگەنامەکان
               </li>
               <li className="px-4 py-2 opacity-40 hover:opacity-80 cursor-not-allowed flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
                 <Lock size={16} />
-                Security
+                ئاسایش
               </li>
             </ul>
           </div>
           
           <div>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-brand-muted mb-4 font-mono font-bold">Storage</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-brand-muted mb-4 font-sans font-bold">کۆگای زانیاری</p>
             <div className="px-4">
               <div className="h-1.5 w-full bg-brand-border rounded-full overflow-hidden">
                 <div className="h-full w-2/3 bg-brand-accent"></div>
               </div>
-              <p className="text-[11px] mt-2 opacity-60 font-medium">12.4 GB of 20 GB used</p>
+              <p className="text-[11px] mt-2 opacity-60 font-bold">١٢.٤ گێگا لە ٢٠ گێگا بەکارهاتووە</p>
             </div>
           </div>
 
@@ -207,8 +193,8 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               onClick={onLogout}
               className="w-full border border-brand-border text-brand-muted bg-white px-4 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-brand-surface transition-all flex items-center justify-center gap-2 shadow-sm"
             >
-              <LogOut size={14} />
-              Secure Logout
+              <LogOut size={14} className="rotate-180" />
+              چوونەدەرەوەی پارێزراو
             </button>
           </div>
         </aside>
@@ -217,20 +203,20 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         <main className="flex-1 p-8 bg-white overflow-auto relative">
           <div className="max-w-5xl mx-auto">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10">
-              <div>
-                <h1 className="text-4xl font-sans font-black tracking-tighter mb-2 text-brand-text uppercase">Itinerary Catalog</h1>
-                <p className="text-sm text-brand-muted font-medium opacity-50">Manage and publish travel packages for clients</p>
+              <div className="text-right">
+                <h1 className="text-4xl font-sans font-bold tracking-tighter mb-2 text-brand-text uppercase">کەتەلۆگی خشتەی گەشتەکان</h1>
+                <p className="text-sm text-brand-muted font-bold opacity-50">بەڕێوەبردن و بڵاوکردنەوەی پاکێجەکانی گەشت بۆ کڕیاران</p>
               </div>
               
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
-                 <div className="flex items-center gap-3 bg-brand-bg px-4 py-2.5 rounded-lg border border-brand-border focus-within:border-brand-accent/50 transition-all">
+                 <div className="flex items-center gap-3 bg-brand-bg px-4 py-2.5 rounded-lg border border-brand-border focus-within:border-brand-accent/50 transition-all font-bold">
                   <Search size={14} className="opacity-30" />
                   <input 
                     type="text" 
-                    placeholder="Search titles..."
+                    placeholder="گەڕان بۆ ناونیشان..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs font-medium w-full sm:w-48 placeholder:text-white/20"
+                    className="bg-transparent border-none outline-none text-xs font-bold w-full sm:w-48 placeholder:text-white/20"
                   />
                 </div>
 
@@ -240,7 +226,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                   className="bg-brand-accent hover:bg-brand-accent-hover text-white px-6 py-2.5 rounded font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-amber-900/40 transition-all active:scale-95 disabled:opacity-50"
                 >
                   {isUploading ? <Upload className="animate-bounce" size={14} /> : <Plus size={14} />}
-                  {isUploading ? 'Uploading...' : 'Add Trip Package'}
+                  {isUploading ? 'خەریکی بارکردنە...' : 'زیادکردنی پاکێجی گەشت'}
                 </button>
                 <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="application/pdf" className="hidden" />
               </div>
@@ -308,7 +294,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 {filteredPdfs.length === 0 && !isUploading && (
                   <div className="col-span-full py-32 border-2 border-dashed border-brand-border rounded-3xl flex flex-col items-center justify-center bg-brand-surface/50">
                     <Database size={64} className="mb-6 text-brand-muted opacity-10" />
-                    <p className="text-xs uppercase tracking-[0.3em] font-mono text-brand-muted/40 font-bold">Package Index Empty</p>
+                    <p className="text-xs uppercase tracking-[0.3em] font-sans text-brand-muted/40 font-bold">پێڕستی پاکێجەکان بەتاڵە</p>
                   </div>
                 )}
               </AnimatePresence>
@@ -316,23 +302,23 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
 
             {/* Recent Activity Footer Log */}
             <div className="mt-16 border-t border-brand-border pt-10">
-              <h4 className="text-[10px] uppercase tracking-widest text-brand-muted opacity-30 mb-6 font-mono font-bold">Activity Ledger</h4>
+              <h4 className="text-[10px] uppercase tracking-widest text-brand-muted opacity-30 mb-6 font-sans font-bold">تۆماری چالاکییەکان</h4>
               <div className="space-y-4">
-                <div className="flex justify-between text-[11px] font-medium items-center">
+                <div className="flex justify-between text-[11px] font-bold items-center">
                   <div className="flex items-center gap-3">
                     <div className="w-1.5 h-1.5 rounded-full bg-brand-accent" />
                     <span className="text-brand-muted opacity-70">
-                      {filteredPdfs.length > 0 ? `Package updated: ${filteredPdfs[0].title}` : 'Catalog system active'}
+                      {filteredPdfs.length > 0 ? `پاکێج نوێکرایەوە: ${filteredPdfs[0].title}` : 'سیستەمی کەتەلۆگ چالاکە'}
                     </span>
                   </div>
-                  <span className="text-brand-muted opacity-30 font-mono">Synced</span>
+                  <span className="text-brand-muted opacity-30 font-sans">هاوکات کرا</span>
                 </div>
-                <div className="flex justify-between text-[11px] font-medium items-center">
+                <div className="flex justify-between text-[11px] font-bold items-center">
                   <div className="flex items-center gap-3">
                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span className="text-brand-muted opacity-70">Agency database link active</span>
+                    <span className="text-brand-muted opacity-70">بەستەری بنکەدراوەی ئاژانس چالاکە</span>
                   </div>
-                  <span className="text-brand-muted opacity-30 font-mono">Online</span>
+                  <span className="text-brand-muted opacity-30 font-sans font-bold">پەیوەستە</span>
                 </div>
               </div>
             </div>
@@ -356,25 +342,26 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="bg-brand-bg border border-brand-border rounded-2xl p-8 w-full max-w-md relative z-10 shadow-2xl"
+              dir="rtl"
             >
               <div className="flex items-center gap-4 mb-8">
                 <div className="w-10 h-10 bg-brand-accent/20 text-brand-accent rounded-lg flex items-center justify-center">
                   <FileText size={20} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-sans text-brand-text font-black uppercase tracking-tight">Package Details</h2>
-                  <p className="text-[10px] uppercase tracking-widest opacity-40 font-mono font-bold">Define itinerary metadata</p>
+                  <h2 className="text-xl font-sans text-brand-text font-black uppercase tracking-tight">زانیاریی پاکێج</h2>
+                  <p className="text-[10px] uppercase tracking-widest opacity-40 font-mono font-bold">خشتەی میتاداتای دیاری بکە</p>
                 </div>
               </div>
 
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-mono opacity-50 uppercase tracking-widest ml-1">Package Title</label>
+                  <label className="text-[10px] font-mono opacity-50 uppercase tracking-widest mr-1">ناونیشانی پاکێج</label>
                   <input 
                     type="text" 
                     value={uploadTitle}
                     onChange={(e) => setUploadTitle(e.target.value)}
-                    placeholder="e.g. Luxury Maldives Escape"
+                    placeholder="بۆ نموونە: گەشتی مالدیڤی ناوازە"
                     autoFocus
                     onKeyDown={(e) => e.key === 'Enter' && confirmUpload()}
                     className="w-full bg-brand-surface border border-brand-border rounded-xl px-5 py-4 text-sm font-medium focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20"
@@ -382,7 +369,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-mono opacity-50 uppercase tracking-widest ml-1">Thumbnail Image (Optional)</label>
+                  <label className="text-[10px] font-mono opacity-50 uppercase tracking-widest mr-1">وێنەی بەرگ (ئارەزوومەندانە)</label>
                   <div 
                     onClick={() => imageInputRef.current?.click()}
                     className="w-full aspect-video bg-brand-surface border-2 border-dashed border-brand-border rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-brand-accent/50 transition-all overflow-hidden relative group"
@@ -392,11 +379,11 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     ) : (
                       <>
                         <Plus size={24} className="text-brand-muted mb-2" />
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">Select Image</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">دیاریکردنی وێنە</span>
                       </>
                     )}
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <span className="text-[10px] font-bold text-white uppercase tracking-widest">Change Image</span>
+                      <span className="text-[10px] font-bold text-white uppercase tracking-widest">گۆڕینی وێنە</span>
                     </div>
                   </div>
                   <input 
@@ -406,8 +393,8 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     accept="image/*" 
                     className="hidden" 
                   />
-                  <p className="text-[9px] opacity-30 font-bold uppercase tracking-tighter ml-1 leading-relaxed">
-                    Choose a high-quality cover image for this itinerary.
+                  <p className="text-[9px] opacity-30 font-bold uppercase tracking-tighter mr-1 leading-relaxed">
+                    وێنەیەکی کوالێتی بەرز بۆ بەرگی ئەم خشتەیە هەڵبژێرە.
                   </p>
                 </div>
 
@@ -416,13 +403,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     onClick={() => setShowUploadModal(false)}
                     className="flex-1 px-6 py-4 rounded-xl text-[10px] font-bold uppercase tracking-widest border border-white/10 hover:bg-white/5 transition-all"
                   >
-                    Cancel
+                    پاشگەزبوونەوە
                   </button>
                   <button 
                     onClick={confirmUpload}
                     className="flex-2 px-6 py-4 bg-brand-accent hover:bg-brand-accent-hover text-white rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-amber-900/30 transition-all active:scale-95"
                   >
-                    Finalize Upload
+                    تەواوکردنی بارکردن
                   </button>
                 </div>
               </div>
@@ -447,26 +434,27 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="bg-white rounded-2xl p-8 w-full max-w-sm relative z-10 shadow-2xl text-center"
+              dir="rtl"
             >
               <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6">
                 <Trash2 size={28} />
               </div>
-              <h2 className="text-xl font-sans font-black text-brand-text uppercase tracking-tight mb-2">Delete Package?</h2>
+              <h2 className="text-xl font-sans font-black text-brand-text uppercase tracking-tight mb-2">سڕینەوەی پاکێج؟</h2>
               <p className="text-sm text-brand-muted font-medium mb-8">
-                This action is permanent and cannot be reversed. The document will be purged from the archive.
+                ئەو کردارە هەمیشەیییە و ناگەڕێتەوە. بەڵگەنامەکە لە ئەرشیف دەسڕێتەوە.
               </p>
               <div className="flex gap-3">
                 <button 
                   onClick={() => setShowDeleteModal(null)}
                   className="flex-1 px-6 py-4 rounded-xl text-[10px] font-bold uppercase tracking-widest border border-brand-border text-brand-muted hover:bg-brand-surface transition-all"
                 >
-                  Cancel
+                  پاشگەزبوونەوە
                 </button>
                 <button 
                   onClick={confirmDelete}
                   className="flex-1 px-6 py-4 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-red-900/20 transition-all active:scale-95"
                 >
-                  Confirm Delete
+                  سڕینەوەی پاکێج
                 </button>
               </div>
             </motion.div>
