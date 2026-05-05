@@ -149,14 +149,14 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
           </div>
           
           <div className="hidden md:block">
-            <p className="text-xs uppercase tracking-[0.2em] text-brand-muted mb-6 font-sans font-bold">دۆخی سێرڤەر</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-brand-muted mb-6 font-sans font-bold">دۆخی بنکەدراوە</p>
             <div className="px-5">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                <span className="text-xs opacity-60 font-bold uppercase tracking-widest">SQL Database: Online</span>
+                <span className="text-xs opacity-60 font-bold uppercase tracking-widest">Cloud Database: Online</span>
               </div>
               <p className="text-[10px] mt-3 opacity-30 font-bold leading-relaxed mr-1">
-                پاکێجەکان لەسەر بنکەدراوەی ناخۆیی (SQLite) پاشەکەوت دەکرێن.
+                پاکێجەکان لەسەر بنکەدراوەی هەوری (Firebase) پاشەکەوت دەکرێن.
               </p>
             </div>
           </div>

@@ -54,20 +54,11 @@ function MainContent() {
     }
   }, []);
 
-  const fetchPackages = async () => {
-    try {
-      const data = await packageService.getPackages();
-      setPdfs(data);
-    } catch (error) {
-      console.error('Failed to fetch packages:', error);
-    }
-  };
-
   useEffect(() => {
-    fetchPackages();
-    // Poll every 10 seconds for updates since we moved away from Firestore snapshots
-    const interval = setInterval(fetchPackages, 10000);
-    return () => clearInterval(interval);
+    const unsubscribe = packageService.subscribeToPackages((updatedPackages) => {
+      setPdfs(updatedPackages);
+    });
+    return () => unsubscribe();
   }, []);
 
   const handleLogin = () => {
@@ -87,7 +78,6 @@ function MainContent() {
     if (pkg) {
       try {
         await packageService.deletePackage(pkg);
-        await fetchPackages();
       } catch (error) {
         console.error('Delete failed:', error);
       }
@@ -95,7 +85,7 @@ function MainContent() {
   };
 
   const handlePackageAdded = () => {
-    fetchPackages();
+    // Real-time updates via subscription
   };
 
   return (

@@ -1,40 +1,89 @@
 import { PDFMetadata } from '../types';
+import { db, auth } from './firebase';
+import { 
+  collection, 
+  addDoc, 
+  getDocs, 
+  deleteDoc, 
+  doc, 
+  query, 
+  orderBy, 
+  onSnapshot,
+  setDoc
+} from 'firebase/firestore';
+
+enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+  }
+}
+
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+    },
+    operationType,
+    path
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+const COLLECTION_NAME = 'packages';
 
 export const packageService = {
   getPackages: async (): Promise<PDFMetadata[]> => {
-    const response = await fetch('/api/packages');
-    if (!response.ok) throw new Error('Failed to fetch packages');
-    return response.json();
+    try {
+      const q = query(collection(db, COLLECTION_NAME), orderBy('uploadDate', 'desc'));
+      const querySnapshot = await getDocs(q);
+      return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PDFMetadata));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
+      return [];
+    }
+  },
+
+  subscribeToPackages: (callback: (packages: PDFMetadata[]) => void) => {
+    const q = query(collection(db, COLLECTION_NAME), orderBy('uploadDate', 'desc'));
+    return onSnapshot(q, (snapshot) => {
+      const packages = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PDFMetadata));
+      callback(packages);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, COLLECTION_NAME);
+    });
   },
 
   addPackage: async (pkg: PDFMetadata) => {
-    const response = await fetch('/api/packages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(pkg),
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to add package');
+    try {
+      const { id, ...data } = pkg;
+      await setDoc(doc(db, COLLECTION_NAME, id), data);
+      return pkg;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${COLLECTION_NAME}/${pkg.id}`);
     }
-    return response.json();
   },
 
   deletePackage: async (pkg: PDFMetadata) => {
-    const response = await fetch(`/api/packages/${pkg.id}`, {
-      method: 'DELETE',
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to delete package');
+    try {
+      await deleteDoc(doc(db, COLLECTION_NAME, pkg.id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `${COLLECTION_NAME}/${pkg.id}`);
     }
-    return response.json();
-  },
-
-  // Helper for thumbnails if still needed, but for now we'll assume external links
-  uploadThumbnail: async (file: File): Promise<string> => {
-    // If the user wants to remove file upload COMPLETELY, we might not even need this.
-    // For now, let's keep it as a placeholder or remove it.
-    throw new Error('File upload is disabled. Please use an external image link.');
   }
 };
