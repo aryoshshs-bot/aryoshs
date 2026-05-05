@@ -16,16 +16,18 @@ import {
   Search,
   Calendar,
   Database,
-  Plane
+  Plane,
+  Link as LinkIcon,
+  Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PDFMetadata, User } from '../types';
+import { PDFMetadata } from '../types';
 import { packageService } from '../lib/packageService';
 
 interface AdminPortalProps {
   onLogout: () => void;
   pdfList: PDFMetadata[];
-  onUpload: (pdf: PDFMetadata) => void;
+  onUpload: () => void;
   onDelete: (id: string) => void;
   onView: (pdf: PDFMetadata) => void;
 }
@@ -34,117 +36,63 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   const [searchQuery, setSearchQuery] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
+  const [pdfExternalUrl, setPdfExternalUrl] = useState('');
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
-  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [copyingId, setCopyingId] = useState<string | null>(null);
 
   const filteredPdfs = pdfList.filter(pdf => 
     pdf.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleFileClick = () => {
-    fileInputRef.current?.click();
+  const handleAddPackageClick = () => {
+    setUploadTitle('');
+    setPdfExternalUrl('');
+    setShowUploadModal(true);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.type !== 'application/pdf') {
-      alert('تکایە تەنها فایلی PDF باربکە.');
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const packageId = Math.random().toString(36).substring(7);
-      const title = file.name.replace(/\.pdf$/, '');
-      
-      // 1. Upload PDF to Storage
-      const pdfUrl = await packageService.uploadFile(file, `pdfs/${packageId}.pdf`);
-      
-      const newPdf: PDFMetadata = {
-        id: packageId,
-        title: title,
-        url: pdfUrl,
-        uploadDate: Date.now(),
-        size: file.size,
-        authorId: 'admin'
-      };
-
-      // 2. Save Metadata to Firestore
-      await packageService.addPackage(newPdf);
-
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    } catch (err) {
-      console.error('Upload error:', err);
-      alert('بارکردن سەرکەوتوو نەبوو. تکایە دووبارە هەوڵ بدەرەوە.');
-      setIsUploading(false);
-    }
-  };
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      alert('Please upload an image file.');
-      return;
-    }
-
-    setThumbnailFile(file);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setThumbnailPreview(event.target?.result as string);
-    };
-    reader.readAsDataURL(file);
+  const handleCopyLink = (id: string) => {
+    const link = `${window.location.origin}/package/${id}`;
+    navigator.clipboard.writeText(link);
+    setCopyingId(id);
+    setTimeout(() => setCopyingId(null), 2000);
   };
 
   const confirmUpload = async () => {
-    if (!pendingFile || !uploadTitle.trim()) return;
+    if (!uploadTitle.trim()) {
+      alert('تکایە ناونیشانی پاکێجەکە بنووسە.');
+      return;
+    }
+    
+    if (!pdfExternalUrl.trim()) {
+      alert('تکایە لینکی پاکێجەکە بنووسە.');
+      return;
+    }
 
     setIsUploading(true);
-    setShowUploadModal(false);
 
     try {
       const packageId = Math.random().toString(36).substring(7);
       
-      // 1. Upload PDF to Storage
-      const pdfUrl = await packageService.uploadFile(pendingFile, `pdfs/${packageId}.pdf`);
-      
-      // 2. Upload Thumbnail if exists
-      let thumbUrl = undefined;
-      if (thumbnailFile) {
-        thumbUrl = await packageService.uploadFile(thumbnailFile, `thumbnails/${packageId}`);
-      }
-
       const newPdf: PDFMetadata = {
         id: packageId,
         title: uploadTitle.trim(),
-        url: pdfUrl,
-        thumbnail: thumbUrl,
+        url: pdfExternalUrl.trim(),
         uploadDate: Date.now(),
-        size: pendingFile.size,
+        size: 0,
         authorId: 'admin'
       };
 
-      // 3. Save Metadata to Firestore
       await packageService.addPackage(newPdf);
 
       setIsUploading(false);
-      setPendingFile(null);
-      setThumbnailFile(null);
-      setThumbnailPreview(null);
+      setShowUploadModal(false);
+      setPdfExternalUrl('');
       setUploadTitle('');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    } catch (err) {
-      console.error('Upload error:', err);
-      alert('Failed to upload package. Please try again.');
+      onUpload();
+    } catch (err: any) {
+      console.error('Upload process error:', err);
+      alert(err.message || 'پاشەکەوتکردن سەرکەوتوو نەبوو.');
       setIsUploading(false);
     }
   };
@@ -155,12 +103,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
       setShowDeleteModal(null);
     }
   };
-
-  // Calculate Real Storage
-  const totalSizeBytes = pdfList.reduce((acc, pdf) => acc + (pdf.size || 0), 0);
-  const totalSizeMB = totalSizeBytes / (1024 * 1024);
-  const STORAGE_LIMIT_MB = 1000; // 1GB limit for display
-  const storagePercentage = Math.min((totalSizeMB / STORAGE_LIMIT_MB) * 100, 100);
 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-text font-sans flex flex-col overflow-hidden h-screen focus-within:selection:bg-brand-accent">
@@ -207,16 +149,14 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
           </div>
           
           <div className="hidden md:block">
-            <p className="text-xs uppercase tracking-[0.2em] text-brand-muted mb-6 font-sans font-bold">کۆگای زانیاری</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-brand-muted mb-6 font-sans font-bold">دۆخی سێرڤەر</p>
             <div className="px-5">
-              <div className="h-2.5 w-full bg-brand-border rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-brand-accent transition-all duration-1000 ease-out"
-                  style={{ width: `${storagePercentage}%` }}
-                ></div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                <span className="text-xs opacity-60 font-bold uppercase tracking-widest">SQL Database: Online</span>
               </div>
-              <p className="text-xs mt-3 opacity-60 font-bold">
-                {totalSizeMB.toFixed(2)} مێگابایت لە {STORAGE_LIMIT_MB} مێگابایت بەکارهاتووە
+              <p className="text-[10px] mt-3 opacity-30 font-bold leading-relaxed mr-1">
+                پاکێجەکان لەسەر بنکەدراوەی ناخۆیی (SQLite) پاشەکەوت دەکرێن.
               </p>
             </div>
           </div>
@@ -255,14 +195,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 </div>
 
                 <button 
-                  onClick={handleFileClick}
+                  onClick={handleAddPackageClick}
                   disabled={isUploading}
                   className="bg-brand-accent hover:bg-brand-accent-hover text-white px-6 py-3 md:px-8 md:py-3.5 rounded-lg font-bold text-xs md:text-sm uppercase tracking-widest flex items-center justify-center gap-2 md:gap-3 shadow-lg shadow-amber-900/40 transition-all active:scale-95 disabled:opacity-50"
                 >
                   {isUploading ? <Upload size={16} className="animate-bounce md:w-[18px] md:h-[18px]" /> : <Plus size={16} className="md:w-[18px] md:h-[18px]" />}
-                  <span className="whitespace-nowrap">{isUploading ? 'خەریکی بارکردنە...' : 'زیادکردنی پاکێج'}</span>
+                  <span className="whitespace-nowrap">{isUploading ? 'خەریکی پاشەکەوتکردنە...' : 'زیادکردنی پاکێج'}</span>
                 </button>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="application/pdf" className="hidden" />
               </div>
             </header>
 
@@ -276,51 +215,36 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="group bg-white border border-brand-border rounded-2xl p-6 hover:border-brand-accent/30 hover:shadow-2xl hover:shadow-amber-900/5 transition-all cursor-default"
+                    className="group bg-white border border-brand-border rounded-2xl p-6 hover:border-brand-accent/30 hover:shadow-2xl hover:shadow-amber-900/5 transition-all cursor-default aspect-[4/3] flex flex-col items-center justify-center text-center"
                   >
-                    <div className="aspect-[4/5] bg-brand-surface rounded-xl mb-6 flex flex-col items-center justify-center border border-brand-border relative overflow-hidden group-hover:scale-[1.02] transition-transform">
-                       {pdf.thumbnail ? (
-                         <img 
-                           src={pdf.thumbnail} 
-                           alt={pdf.title}
-                           className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-110"
-                           referrerPolicy="no-referrer"
-                         />
-                       ) : (
-                         <>
-                           <FileText size={72} className="text-brand-muted opacity-20 group-hover:text-brand-accent/40 group-hover:opacity-100 transition-all mb-6" />
-                           <div className="w-full h-2 bg-brand-border rounded-full mb-3 mx-10"></div>
-                           <div className="w-2/3 h-2 bg-brand-border rounded-full mx-10"></div>
-                         </>
-                       )}
-                       
-                       {/* Overlay Actions */}
-                       <div className="absolute inset-0 bg-brand-accent/5 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center gap-5 backdrop-blur-[2px]">
-                          <button 
-                            onClick={() => onView(pdf)}
-                            className="w-14 h-14 bg-white text-brand-accent rounded-full flex items-center justify-center shadow-xl hover:bg-brand-accent hover:text-white hover:scale-110 transition-all"
-                            title="Preview"
-                          >
-                            <Eye size={24} />
-                          </button>
-                          <button 
-                            onClick={() => setShowDeleteModal(pdf.id)}
-                            className="w-14 h-14 bg-white text-red-500 rounded-full flex items-center justify-center shadow-xl hover:bg-red-500 hover:text-white hover:scale-110 transition-all"
-                            title="Delete"
-                          >
-                            <Trash2 size={24} />
-                          </button>
-                       </div>
+                    <div className="mb-6 p-5 bg-brand-surface rounded-full group-hover:bg-brand-accent/10 transition-colors">
+                      <FileText size={48} className="text-brand-accent opacity-20 group-hover:opacity-60 transition-all" />
                     </div>
                     
-                    <h3 className="font-bold truncate text-base text-brand-text mb-3 tracking-tight" title={pdf.title}>{pdf.title}</h3>
-                    <div className="flex justify-between items-center bg-brand-surface rounded-lg px-4 py-3 border border-brand-border">
-                      <span className="text-xs text-brand-muted font-bold font-mono uppercase tracking-widest">
-                        {new Date(pdf.uploadDate).toLocaleDateString()}
-                      </span>
-                      <span className="text-[10px] bg-white text-brand-accent px-3 py-1.5 rounded-md border border-brand-border font-black uppercase tracking-tighter shadow-sm">
-                        Live
-                      </span>
+                    <h3 className="font-bold truncate text-xl text-brand-text mb-6 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
+                    
+                    <div className="flex items-center justify-center gap-3 w-full">
+                       <button 
+                        onClick={() => onView(pdf)}
+                        className="p-3 bg-brand-surface hover:bg-brand-accent hover:text-white rounded-xl border border-brand-border transition-all text-brand-accent shadow-sm"
+                        title="بینین"
+                       >
+                        <Eye size={20} />
+                       </button>
+                       <button 
+                        onClick={() => handleCopyLink(pdf.id)}
+                        className="p-3 bg-brand-surface hover:bg-brand-accent hover:text-white rounded-xl border border-brand-border transition-all text-brand-accent shadow-sm"
+                        title="کۆپی لینکی پاکێج"
+                       >
+                        {copyingId === pdf.id ? <Check size={20} /> : <LinkIcon size={20} />}
+                       </button>
+                       <button 
+                        onClick={() => setShowDeleteModal(pdf.id)}
+                        className="p-3 bg-brand-surface hover:bg-rose-500 hover:text-white rounded-xl border border-brand-border transition-all text-brand-muted hover:border-rose-500 shadow-sm"
+                        title="سڕینەوە"
+                       >
+                        <Trash2 size={20} />
+                       </button>
                     </div>
                   </motion.div>
                 ))}
@@ -335,7 +259,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             </div>
 
       {/* Recent Activity Footer Log */}
-      <div className="mt-16 border-t border-brand-border pt-10">
+      <div className="mt-16 border-t border-brand-border pt-10 pb-8">
         <h4 className="text-[10px] uppercase tracking-widest text-brand-muted opacity-30 mb-6 font-sans font-bold text-right">تۆماری چالاکییەکان</h4>
         <div className="space-y-4">
           <div className="flex justify-between text-[11px] font-bold items-center">
@@ -359,6 +283,104 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
           </div>
         </main>
       </div>
+
+      {/* Upload Title Modal */}
+      <AnimatePresence>
+        {showUploadModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowUploadModal(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-brand-bg border border-brand-border rounded-2xl p-6 md:p-10 w-full max-w-lg relative z-10 shadow-2xl overflow-y-auto max-h-[90vh]"
+              dir="rtl"
+            >
+              <div className="flex items-center gap-4 md:gap-6 mb-8 md:mb-10">
+                <div className="w-12 h-12 md:w-14 md:h-14 bg-brand-accent/20 text-brand-accent rounded-xl flex items-center justify-center shrink-0">
+                  <FileText size={28} />
+                </div>
+                <div>
+                  <h2 className="text-xl md:text-2xl font-sans text-brand-text font-black uppercase tracking-tight">زانیاریی پاکێج</h2>
+                  <p className="text-[10px] md:text-xs uppercase tracking-widest opacity-40 font-sans font-bold">خشتەی میتاداتای دیاری بکە</p>
+                </div>
+              </div>
+
+                <div className="space-y-6 md:space-y-8">
+                  <div className="space-y-2 md:space-y-3">
+                    <label className="text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">ناونیشانی پاکێج (ناوی گەشت)</label>
+                    <input 
+                      type="text" 
+                      value={uploadTitle}
+                      onChange={(e) => setUploadTitle(e.target.value)}
+                      placeholder="بۆ نموونە: گەشتی مالدیڤی ناوازە"
+                      autoFocus
+                      className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-4 md:px-6 md:py-5 text-sm md:text-base font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20 shadow-inner"
+                    />
+                  </div>
+
+                  <div className="space-y-2 md:space-y-3">
+                    <label className="text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">لینکی PDF (Google Drive یان بەستەری تر)</label>
+                    <div className="relative">
+                      <LinkIcon size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-accent opacity-50" />
+                      <input 
+                        type="url" 
+                        dir="ltr"
+                        value={pdfExternalUrl}
+                        onChange={(e) => setPdfExternalUrl(e.target.value)}
+                        placeholder="https://drive.google.com/file/..."
+                        className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-4 pl-12 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20 shadow-inner"
+                      />
+                    </div>
+                    <p className="text-[9px] opacity-30 font-bold uppercase leading-relaxed font-sans mr-1">دڵنیابەرەوە لینکەکە بۆ هەموان دەستکراوە بێت (Public).</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 md:gap-4 pt-4 md:pt-6">
+                   {isUploading ? (
+                     <div className="w-full flex flex-col items-center justify-center py-8 space-y-6">
+                       <div className="relative">
+                         <motion.div 
+                           className="w-16 h-16 border-4 border-brand-accent/20 border-t-brand-accent rounded-full"
+                           animate={{ rotate: 360 }}
+                           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                         />
+                         <div className="absolute inset-0 flex items-center justify-center">
+                           <FileText size={20} className="text-brand-accent" />
+                         </div>
+                       </div>
+                       <div className="text-center space-y-2">
+                         <span className="text-sm font-bold uppercase tracking-widest text-brand-accent block animate-pulse">خەریکی بارکردنی فایلەکەین...</span>
+                         <p className="text-[10px] opacity-40 font-bold uppercase tracking-tight">تکایە لاپەڕەکە دامەخە تا پڕۆسەکە تەواو دەبێت</p>
+                       </div>
+                     </div>
+                   ) : (
+                     <>
+                       <button 
+                        onClick={() => setShowUploadModal(false)}
+                        className="flex-1 px-6 py-4 md:px-8 md:py-5 rounded-xl text-xs font-bold uppercase tracking-widest border border-white/10 hover:bg-white/5 transition-all order-2 sm:order-1"
+                      >
+                        پاشگەزبوونەوە
+                      </button>
+                      <button 
+                        onClick={confirmUpload}
+                        className="flex-2 px-6 py-4 md:px-8 md:py-5 bg-brand-accent hover:bg-brand-accent-hover text-white rounded-xl font-bold text-xs uppercase tracking-widest shadow-xl shadow-amber-900/30 transition-all active:scale-95 order-1 sm:order-2"
+                      >
+                        تەواوکردنی بارکردن
+                      </button>
+                    </>
+                   )}
+                </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Delete Confirmation Modal */}
       <AnimatePresence>

@@ -6,8 +6,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Lock, ArrowRight, ShieldCheck, Loader2, Plane } from 'lucide-react';
-import { auth } from '../lib/firebase';
-import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 
 interface LoginCardProps {
   onLogin: () => void;
@@ -17,13 +15,9 @@ export default function LoginCard({ onLogin }: LoginCardProps) {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleGoogleLogin = () => {
-    // Disabled as requested
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'Coach@Package') {
+    if (password === 'coach2020') {
         onLogin();
     } else {
         alert('وشەی نهێنی هەڵەیە. تکایە دووبارە هەوڵ بدەرەوە.');

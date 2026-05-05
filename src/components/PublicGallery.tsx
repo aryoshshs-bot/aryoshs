@@ -153,44 +153,19 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
                   transition={{ delay: idx * 0.05 }}
                   className="group"
                 >
-                  <div className="bg-brand-bg border border-brand-border rounded-xl p-4 hover:border-brand-accent/40 transition-all cursor-default relative overflow-hidden flex flex-col h-full shadow-lg hover:shadow-brand-accent/5">
-                     <div className="aspect-[3/4] bg-brand-surface rounded mb-4 flex flex-col items-center justify-center border border-brand-border group-hover:bg-brand-bg transition-colors relative overflow-hidden">
-                        {pdf.thumbnail ? (
-                          <img 
-                            src={pdf.thumbnail} 
-                            alt={pdf.title}
-                            className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-110"
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : (
-                          <>
-                            <FileText size={40} className="text-slate-700 opacity-40 group-hover:opacity-100 group-hover:text-brand-accent transition-all mb-2" />
-                            <div className="w-full h-1 bg-slate-900 rounded-full mb-1 mx-6"></div>
-                            <div className="w-2/3 h-1 bg-slate-900 rounded-full mx-6"></div>
-                          </>
-                        )}
-                        
-                        <button 
-                          onClick={() => onView(pdf)}
-                          className="absolute inset-0 bg-brand-accent/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]"
-                        >
-                           <div className="bg-white text-black p-3 rounded-full scale-50 group-hover:scale-100 transition-transform duration-500 shadow-2xl">
-                             <Eye size={20} />
-                           </div>
-                        </button>
-                     </div>
-
-                     <div className="mt-auto">
-                        <h3 className="font-bold text-base text-brand-text truncate mb-2" title={pdf.title}>{pdf.title}</h3>
-                        <div className="flex justify-between items-center">
-                           <span className="text-xs opacity-30 font-sans font-bold">
-                            {new Date(pdf.uploadDate).toLocaleDateString()}
-                           </span>
-                           <span className="text-[10px] text-brand-accent/60 font-bold uppercase tracking-widest">
-                             {pdf.size ? `${(pdf.size / 1024).toFixed(0)} KB` : '1.2 MB'}
-                           </span>
-                        </div>
-                     </div>
+                  <div className="bg-brand-bg border border-brand-border rounded-xl p-6 hover:border-brand-accent/40 transition-all cursor-default relative overflow-hidden flex flex-col h-full shadow-lg hover:shadow-brand-accent/5 aspect-[4/3] items-center justify-center text-center">
+                    <div className="mb-4 p-4 bg-brand-surface rounded-full group-hover:bg-brand-accent/10 transition-colors">
+                      <FileText size={32} className="text-brand-accent opacity-40 group-hover:opacity-100 transition-all" />
+                    </div>
+                    <h3 className="font-bold text-lg md:text-xl text-brand-text truncate w-full mb-6" title={pdf.title}>{pdf.title}</h3>
+                    
+                    <button 
+                      onClick={() => onView(pdf)}
+                      className="inline-flex items-center gap-2 px-6 py-2 bg-brand-surface group-hover:bg-brand-accent group-hover:text-white border border-brand-border rounded-lg text-xs font-bold uppercase tracking-widest transition-all"
+                    >
+                      <Eye size={16} />
+                      ببینە
+                    </button>
                   </div>
                 </motion.div>
               ))}
@@ -205,19 +180,14 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
                   >
                     <div className="flex items-center gap-8">
                        <div className="w-16 h-16 rounded-xl bg-brand-bg flex items-center justify-center overflow-hidden border border-brand-border">
-                         {pdf.thumbnail ? (
-                           <img src={pdf.thumbnail} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                         ) : (
-                           <FileText size={24} className="opacity-20 group-hover:text-brand-accent group-hover:opacity-100 transition-all" />
-                         )}
+                         <FileText size={24} className="opacity-20 group-hover:text-brand-accent group-hover:opacity-100 transition-all" />
                        </div>
                        <div className="flex flex-col">
                           <span className="text-xl font-bold text-slate-200">{pdf.title}</span>
-                          <span className="text-xs font-sans font-bold opacity-20 group-hover:opacity-40 uppercase tracking-widest">پڕۆتۆکۆڵی چوونەژوورەوە: کڕاوە</span>
+                          <span className="text-xs font-sans font-bold opacity-20 group-hover:opacity-40 uppercase tracking-widest">پاکێجی گەشت</span>
                        </div>
                     </div>
                     <div className="flex items-center gap-10">
-                       <span className="hidden sm:block text-xs font-sans font-bold opacity-30 uppercase tracking-widest">{new Date(pdf.uploadDate).toLocaleDateString()}</span>
                        <button 
                         onClick={() => onView(pdf)}
                         className="p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-brand-accent hover:text-white transition-all text-brand-accent shadow-sm"
@@ -225,7 +195,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
                         <ArrowUpRight size={20} className="rotate-270" />
                        </button>
                     </div>
-                 </motion.div>
+                  </motion.div>
                ))}
              </div>
           )}

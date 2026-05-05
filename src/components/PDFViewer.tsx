@@ -46,6 +46,17 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
     });
   };
 
+  const isExternal = !url.includes('firebasestorage.googleapis.com');
+  
+  // Transform Google Drive links for embedding
+  const displayUrl = React.useMemo(() => {
+    if (url.includes('drive.google.com')) {
+      return url.replace(/\/view(\?.*)?$/, '/preview')
+                .replace(/\/edit(\?.*)?$/, '/preview');
+    }
+    return url;
+  }, [url]);
+
   return (
     <div className="flex flex-col h-full bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
       {/* Header/Controls */}
@@ -58,42 +69,48 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
             <h2 className="text-xs md:text-sm font-sans font-bold tracking-tight truncate max-w-[150px] sm:max-w-xs md:max-w-md text-brand-text uppercase">
               {title}
             </h2>
-            {numPages && (
+            {numPages && !isExternal && (
               <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-widest font-bold">
                 پەڕە {numPages}
               </span>
+            )}
+            {isExternal && (
+               <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-widest font-bold">بەستەری دەرەکی (External Link)</span>
             )}
           </div>
         </div>
 
         <div className="flex items-center gap-3 md:gap-5">
-          {/* Zoom Controls */}
-          <div className="hidden sm:flex items-center bg-brand-surface rounded border border-brand-border h-9 shadow-sm" dir="ltr">
-            <button 
-              onClick={() => changeScale(-0.2)} 
-              className="px-2.5 h-full hover:bg-black/5 transition-colors border-r border-brand-border"
-            >
-              <ZoomOut size={16} />
-            </button>
-            <div className="px-3 text-[10px] font-mono min-w-[5ch] text-center opacity-60 font-bold">
-              {Math.round(scale * 100)}%
+          {/* Zoom Controls (Only show for native PDFs) */}
+          {!isExternal && (
+            <div className="hidden sm:flex items-center bg-brand-surface rounded border border-brand-border h-9 shadow-sm" dir="ltr">
+              <button 
+                onClick={() => changeScale(-0.2)} 
+                className="px-2.5 h-full hover:bg-black/5 transition-colors border-r border-brand-border"
+              >
+                <ZoomOut size={16} />
+              </button>
+              <div className="px-3 text-[10px] font-mono min-w-[5ch] text-center opacity-60 font-bold">
+                {Math.round(scale * 100)}%
+              </div>
+              <button 
+                onClick={() => changeScale(0.2)} 
+                className="px-2.5 h-full hover:bg-black/5 transition-colors border-l border-brand-border"
+              >
+                <ZoomIn size={16} />
+              </button>
             </div>
-            <button 
-              onClick={() => changeScale(0.2)} 
-              className="px-2.5 h-full hover:bg-black/5 transition-colors border-l border-brand-border"
-            >
-              <ZoomIn size={16} />
-            </button>
-          </div>
+          )}
 
           <div className="flex items-center gap-3">
             <a 
               href={url} 
-              download={title}
+              target="_blank"
+              rel="noreferrer"
               className="h-9 px-3 flex items-center justify-center hover:bg-black/5 rounded border border-brand-border transition-colors hidden lg:flex shadow-sm"
-              title="دابەزاندنی ئەرشیف"
+              title="کردنەوەی بەستەر"
             >
-              <Download size={16} className="opacity-60 text-brand-text" />
+              {isExternal ? <Maximize size={16} className="opacity-60 text-brand-text" /> : <Download size={16} className="opacity-60 text-brand-text" />}
             </a>
             {onClose && (
               <button 
@@ -108,65 +125,78 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
       </div>
 
       {/* Viewer Area */}
-      <div className="flex-1 overflow-auto bg-slate-100 flex justify-center p-4 md:p-12 scrollbar-hide">
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col gap-4 md:gap-8 max-w-full"
-        >
-          <Document
-            file={url}
-            onLoadSuccess={onDocumentLoadSuccess}
-            loading={
-              <div className="flex flex-col items-center justify-center py-20 md:py-40 px-10 md:px-20 gap-6 bg-white rounded-2xl shadow-2xl border border-brand-border">
-                <div className="relative">
-                   <div className="w-10 h-10 md:w-12 md:h-12 border-2 border-brand-accent/20 rounded-full animate-[spin_3s_linear_infinite]" />
-                   <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
-                   </div>
-                </div>
-                <span className="text-[10px] font-sans uppercase tracking-[0.4em] opacity-30 font-bold">وەرگرتنەوەی ئەرشیف</span>
-              </div>
-            }
-          >
-            {Array.from({ length: numPages || 0 }, (_, index) => (
-              <div key={`page_${index + 1}`} className="shadow-2xl border border-brand-border mb-4 md:mb-8 last:mb-0 max-w-full overflow-hidden">
-                <Page 
-                  pageNumber={index + 1} 
-                  scale={scale} 
-                  width={window.innerWidth < 768 ? window.innerWidth - 32 : undefined}
-                  renderAnnotationLayer={true}
-                  renderTextLayer={true}
-                  className="bg-white rounded-sm"
-                />
-              </div>
-            ))}
-          </Document>
-        </motion.div>
+      <div className="flex-1 overflow-auto bg-slate-100 flex justify-center scrollbar-hide relative">
+        {isExternal ? (
+          <iframe 
+            src={displayUrl}
+            className="w-full h-full border-none"
+            allow="autoplay"
+            title={title}
+          />
+        ) : (
+          <div className="p-4 md:p-12">
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col gap-4 md:gap-8 max-w-full"
+            >
+              <Document
+                file={url}
+                onLoadSuccess={onDocumentLoadSuccess}
+                loading={
+                  <div className="flex flex-col items-center justify-center py-20 md:py-40 px-10 md:px-20 gap-6 bg-white rounded-2xl shadow-2xl border border-brand-border">
+                    <div className="relative">
+                      <div className="w-10 h-10 md:w-12 md:h-12 border-2 border-brand-accent/20 rounded-full animate-[spin_3s_linear_infinite]" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-sans uppercase tracking-[0.4em] opacity-30 font-bold">وەرگرتنەوەی ئەرشیف</span>
+                  </div>
+                }
+              >
+                {Array.from({ length: numPages || 0 }, (_, index) => (
+                  <div key={`page_${index + 1}`} className="shadow-2xl border border-brand-border mb-4 md:mb-8 last:mb-0 max-w-full overflow-hidden">
+                    <Page 
+                      pageNumber={index + 1} 
+                      scale={scale} 
+                      width={window.innerWidth < 768 ? window.innerWidth - 32 : undefined}
+                      renderAnnotationLayer={true}
+                      renderTextLayer={true}
+                      className="bg-white rounded-sm"
+                    />
+                  </div>
+                ))}
+              </Document>
+            </motion.div>
+          </div>
+        )}
       </div>
 
-      {/* Mobile Footer (Zoom Only) */}
-      <div className="md:hidden flex items-center justify-center px-6 py-4 border-t border-brand-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
-         <div className="flex items-center gap-4 w-full justify-center">
-            <div className="flex items-center bg-brand-surface rounded-lg border border-brand-border h-11 shadow-sm px-1">
-              <button 
-                onClick={() => changeScale(-0.2)} 
-                className="p-2 hover:bg-black/5 transition-colors border-l border-brand-border"
-              >
-                <ZoomOut size={18} className="text-brand-text" />
-              </button>
-              <div className="px-3 text-xs font-sans min-w-[5ch] text-center opacity-80 font-bold">
-                {Math.round(scale * 100)}%
+      {/* Mobile Footer (Zoom Only - only for native PDFs) */}
+      {!isExternal && (
+        <div className="md:hidden flex items-center justify-center px-6 py-4 border-t border-brand-border bg-white shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+          <div className="flex items-center gap-4 w-full justify-center">
+              <div className="flex items-center bg-brand-surface rounded-lg border border-brand-border h-11 shadow-sm px-1">
+                <button 
+                  onClick={() => changeScale(-0.2)} 
+                  className="p-2 hover:bg-black/5 transition-colors border-l border-brand-border"
+                >
+                  <ZoomOut size={18} className="text-brand-text" />
+                </button>
+                <div className="px-3 text-xs font-sans min-w-[5ch] text-center opacity-80 font-bold">
+                  {Math.round(scale * 100)}%
+                </div>
+                <button 
+                  onClick={() => changeScale(0.2)} 
+                  className="p-2 hover:bg-black/5 transition-colors border-r border-brand-border"
+                >
+                  <ZoomIn size={18} className="text-brand-text" />
+                </button>
               </div>
-              <button 
-                onClick={() => changeScale(0.2)} 
-                className="p-2 hover:bg-black/5 transition-colors border-r border-brand-border"
-              >
-                <ZoomIn size={18} className="text-brand-text" />
-              </button>
-            </div>
-         </div>
-      </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
