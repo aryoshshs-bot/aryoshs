@@ -19,11 +19,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { packageService } from './lib/packageService';
 
-function PackageRouter({ pdfs }: { pdfs: PDFMetadata[] }) {
+function PackageRouter({ pdfs, isLoading }: { pdfs: PDFMetadata[], isLoading: boolean }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const pdf = pdfs.find(p => p.id === id);
 
+  if (isLoading) return null;
   if (!pdf) return <Navigate to="/" />;
 
   return (
@@ -44,6 +45,7 @@ function PackageRouter({ pdfs }: { pdfs: PDFMetadata[] }) {
 
 function MainContent() {
   const [pdfs, setPdfs] = useState<PDFMetadata[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const [isAdminMode, setIsAdminMode] = useState(false);
 
@@ -57,6 +59,7 @@ function MainContent() {
   useEffect(() => {
     const unsubscribe = packageService.subscribeToPackages((updatedPackages) => {
       setPdfs(updatedPackages);
+      setIsLoading(false);
     });
     return () => unsubscribe();
   }, []);
@@ -106,7 +109,7 @@ function MainContent() {
               onView={(pdf) => navigate(`/package/${pdf.id}`)} 
               onAdminClick={() => navigate('/login')} 
             />
-            <PackageRouter pdfs={pdfs} />
+            <PackageRouter pdfs={pdfs} isLoading={isLoading} />
           </>
         } />
 

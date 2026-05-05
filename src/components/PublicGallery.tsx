@@ -5,7 +5,6 @@
 
 import React, { useState } from 'react';
 import { 
-  Search, 
   FileText, 
   Eye, 
   Download, 
@@ -26,12 +25,7 @@ interface PublicGalleryProps {
 }
 
 export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicGalleryProps) {
-  const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-
-  const filteredPdfs = pdfList.filter(pdf => 
-    pdf.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
@@ -83,27 +77,6 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
             >
               پاکێجەکانی کۆچ
             </motion.h1>
-
-            <motion.div 
-               initial={{ opacity: 0, y: 20 }}
-               animate={{ opacity: 1, y: 0 }}
-               transition={{ delay: 0.4 }}
-               className="w-full max-w-2xl flex items-center gap-3 md:gap-5 bg-white border border-brand-border p-1.5 md:p-2 rounded-xl md:rounded-2xl shadow-2xl relative z-10"
-            >
-               <div className="p-2.5 md:p-4 bg-brand-accent/10 text-brand-accent rounded-lg md:rounded-xl">
-                <Search size={20} className="md:w-6 md:h-6" />
-               </div>
-               <input 
-                type="text" 
-                placeholder="گەڕان..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 bg-transparent border-none outline-none px-2 md:px-3 text-base md:text-lg font-bold placeholder:text-brand-muted/40 text-brand-text"
-               />
-               <button className="hidden sm:flex items-center gap-3 px-8 py-4 bg-brand-surface hover:bg-brand-border rounded-xl text-xs font-bold uppercase tracking-widest transition-all border border-brand-border text-brand-text">
-                 کەتەلۆگ
-               </button>
-            </motion.div>
         </div>
 
         {/* Decorative Grid Accent */}
@@ -136,7 +109,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
               </div>
               <div className="h-4 md:h-6 w-px bg-white/10 mx-1 md:mx-3" />
               <span className="text-[10px] md:text-xs font-sans font-bold opacity-30 uppercase tracking-[0.2em]">
-                {filteredPdfs.length} تۆمار
+                {pdfList.length} تۆمار
               </span>
            </div>
         </div>
@@ -144,7 +117,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
         <AnimatePresence mode="popLayout">
           {viewMode === 'grid' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredPdfs.map((pdf, idx) => (
+              {pdfList.map((pdf, idx) => (
                 <motion.div 
                   key={pdf.id}
                   layout
@@ -172,7 +145,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
             </div>
           ) : (
              <div className="space-y-3">
-               {filteredPdfs.map((pdf) => (
+               {pdfList.map((pdf) => (
                  <motion.div 
                     key={pdf.id}
                     layout
@@ -201,9 +174,9 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
           )}
         </AnimatePresence>
 
-        {filteredPdfs.length === 0 && (
+        {pdfList.length === 0 && (
           <div className="py-40 flex flex-col items-center opacity-10">
-            <Search size={60} strokeWidth={1} />
+            <FileText size={60} strokeWidth={1} />
             <span className="mt-6 text-xl font-sans font-bold uppercase tracking-tighter text-center">هیچ پاکێجێک نەدۆزرایەوە</span>
           </div>
         )}

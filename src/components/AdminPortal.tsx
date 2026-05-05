@@ -13,7 +13,6 @@ import {
   LogOut, 
   Lock, 
   User as UserIcon,
-  Search,
   Calendar,
   Database,
   Plane,
@@ -33,17 +32,12 @@ interface AdminPortalProps {
 }
 
 export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView }: AdminPortalProps) {
-  const [searchQuery, setSearchQuery] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
   const [pdfExternalUrl, setPdfExternalUrl] = useState('');
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
   const [copyingId, setCopyingId] = useState<string | null>(null);
-
-  const filteredPdfs = pdfList.filter(pdf => 
-    pdf.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   const handleAddPackageClick = () => {
     setUploadTitle('');
@@ -183,17 +177,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               </div>
               
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 md:gap-5 w-full md:w-auto">
-                 <div className="flex items-center gap-3 md:gap-4 bg-brand-bg px-4 py-2.5 md:px-5 md:py-3 rounded-xl border border-brand-border focus-within:border-brand-accent/50 transition-all font-bold">
-                  <Search size={16} className="md:w-[18px] md:h-[18px] opacity-30" />
-                  <input 
-                    type="text" 
-                    placeholder="گەڕان..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs md:text-sm font-bold w-full sm:w-48 md:w-60 placeholder:text-white/20"
-                  />
-                </div>
-
                 <button 
                   onClick={handleAddPackageClick}
                   disabled={isUploading}
@@ -208,7 +191,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             {/* Document Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-10">
               <AnimatePresence mode="popLayout">
-                {filteredPdfs.map((pdf) => (
+                {pdfList.map((pdf) => (
                   <motion.div 
                     key={pdf.id}
                     layout
@@ -249,7 +232,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                   </motion.div>
                 ))}
 
-                {filteredPdfs.length === 0 && !isUploading && (
+                {pdfList.length === 0 && !isUploading && (
                   <div className="col-span-full py-32 border-2 border-dashed border-brand-border rounded-3xl flex flex-col items-center justify-center bg-brand-surface/50">
                     <Database size={64} className="mb-6 text-brand-muted opacity-10" />
                     <p className="text-xs uppercase tracking-[0.3em] font-sans text-brand-muted/40 font-bold">پێڕستی پاکێجەکان بەتاڵە</p>
@@ -266,7 +249,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             <div className="flex items-center gap-3">
               <div className="w-1.5 h-1.5 rounded-full bg-brand-accent transition-all duration-500" />
               <span className="text-brand-muted opacity-70">
-                {filteredPdfs.length > 0 ? `نوێترین پاکێج: ${filteredPdfs[0].title}` : 'سیستەمی کەتەلۆگ چالاکە'}
+                {pdfList.length > 0 ? `نوێترین پاکێج: ${pdfList[0].title}` : 'سیستەمی کەتەلۆگ چالاکە'}
               </span>
             </div>
             <span className="text-brand-muted opacity-30 font-sans">هاوکات کرا</span>
