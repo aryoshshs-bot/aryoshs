@@ -11,15 +11,30 @@
         "thumbnail": { "type": "string", "description": "Base64 data URL for the thumbnail image" },
         "uploadDate": { "type": "number" },
         "size": { "type": "number" },
-        "authorId": { "type": "string" }
+        "authorId": { "type": "string" },
+        "isEidPackage": { "type": "boolean" }
       },
       "required": ["id", "title", "url", "uploadDate", "authorId"]
+    },
+    "Settings": {
+      "title": "Global Settings",
+      "description": "Global application configuration and toggles.",
+      "type": "object",
+      "properties": {
+        "showAnnouncement": { "type": "boolean" },
+        "announcementText": { "type": "string" },
+        "announcementTitle": { "type": "string" }
+      }
     }
   },
   "firestore": {
     "/packages/{packageId}": {
       "schema": "PDFPackage",
       "description": "Publicly accessible travel itinerary packages."
+    },
+    "/settings/global": {
+      "schema": "Settings",
+      "description": "Global application configuration."
     }
   }
 }

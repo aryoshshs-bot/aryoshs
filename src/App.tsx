@@ -10,7 +10,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useParams, Navigate } from 'react-router-dom';
-import { PDFMetadata } from './types';
+import { PDFMetadata, AppSettings } from './types';
 import PublicGallery from './components/PublicGallery';
 import AdminPortal from './components/AdminPortal';
 import LoginCard from './components/LoginCard';
@@ -45,6 +45,7 @@ function PackageRouter({ pdfs, isLoading }: { pdfs: PDFMetadata[], isLoading: bo
 
 function MainContent() {
   const [pdfs, setPdfs] = useState<PDFMetadata[]>([]);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const [isAdminMode, setIsAdminMode] = useState(false);
@@ -57,11 +58,19 @@ function MainContent() {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = packageService.subscribeToPackages((updatedPackages) => {
+    const unsubscribePdfs = packageService.subscribeToPackages((updatedPackages) => {
       setPdfs(updatedPackages);
       setIsLoading(false);
     });
-    return () => unsubscribe();
+
+    const unsubscribeSettings = packageService.subscribeToSettings((updatedSettings) => {
+      setSettings(updatedSettings);
+    });
+
+    return () => {
+      unsubscribePdfs();
+      unsubscribeSettings();
+    };
   }, []);
 
   const handleLogin = () => {
@@ -97,6 +106,7 @@ function MainContent() {
         <Route path="/" element={
           <PublicGallery 
             pdfList={pdfs} 
+            settings={settings}
             onView={(pdf) => navigate(`/package/${pdf.id}`)} 
             onAdminClick={() => navigate('/login')} 
           />
@@ -106,6 +116,7 @@ function MainContent() {
           <>
             <PublicGallery 
               pdfList={pdfs} 
+              settings={settings}
               onView={(pdf) => navigate(`/package/${pdf.id}`)} 
               onAdminClick={() => navigate('/login')} 
             />
@@ -133,6 +144,8 @@ function MainContent() {
               onUpload={handlePackageAdded}
               onDelete={handleDelete}
               onView={(pdf) => navigate(`/package/${pdf.id}`)}
+              settings={settings}
+              onUpdateSettings={(newSettings) => setSettings(newSettings)}
             />
           ) : (
             <Navigate to="/login" />

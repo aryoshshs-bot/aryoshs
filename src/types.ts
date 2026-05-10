@@ -11,10 +11,17 @@ export interface PDFMetadata {
   uploadDate: number; // Timestamp
   size?: number; // In bytes
   authorId: string;
+  isEidPackage?: boolean;
 }
 
 export interface User {
   id: string;
   email: string;
   role: 'admin' | 'public';
+}
+
+export interface AppSettings {
+  showAnnouncement: boolean;
+  announcementText: string;
+  announcementTitle: string;
 }

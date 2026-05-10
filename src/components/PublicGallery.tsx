@@ -16,15 +16,16 @@ import {
   Plane
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PDFMetadata } from '../types';
+import { PDFMetadata, AppSettings } from '../types';
 
 interface PublicGalleryProps {
   pdfList: PDFMetadata[];
   onView: (pdf: PDFMetadata) => void;
   onAdminClick: () => void;
+  settings: AppSettings | null;
 }
 
-export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicGalleryProps) {
+export default function PublicGallery({ pdfList, onView, onAdminClick, settings }: PublicGalleryProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   return (
@@ -83,6 +84,61 @@ export default function PublicGallery({ pdfList, onView, onAdminClick }: PublicG
         <div className="absolute inset-0 opacity-[0.03] pointer-events-none" 
              style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '30px 30px' }} />
       </section>
+
+      {/* Announcement Panel */}
+      {settings?.showAnnouncement && (
+        <section className="bg-rose-600 text-white py-12 md:py-20 px-6 border-y border-rose-700 relative overflow-hidden group">
+          <div className="max-w-6xl mx-auto relative z-10">
+            <div className="flex flex-col items-center text-center mb-12 md:mb-16">
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.9 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                className="bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mb-6 border border-white/30"
+              >
+                {settings.announcementTitle}
+              </motion.div>
+              <h2 className="text-3xl md:text-6xl font-sans font-bold tracking-tight mb-6 leading-tight max-w-4xl">
+                {settings.announcementText}
+              </h2>
+              <div className="w-20 h-1 bg-white/40 rounded-full group-hover:w-40 transition-all duration-700" />
+            </div>
+
+            {/* Eid Packages Display */}
+            {pdfList.filter(p => p.isEidPackage).length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {pdfList.filter(p => p.isEidPackage).map((pdf) => (
+                  <motion.div 
+                    key={pdf.id}
+                    whileHover={{ y: -5 }}
+                    className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-6 flex flex-col items-center text-center group/card transition-all hover:bg-white/20"
+                  >
+                    <div className="p-4 bg-white/10 rounded-full mb-4 group-hover/card:bg-white/30 transition-colors">
+                      <FileText size={32} className="text-white" />
+                    </div>
+                    <h3 className="font-bold text-lg mb-6 line-clamp-2 min-h-[3.5rem] flex items-center">{pdf.title}</h3>
+                    <button 
+                      onClick={() => onView(pdf)}
+                      className="w-full py-3 bg-white text-rose-600 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-rose-50 transition-all shadow-xl shadow-rose-900/20 active:scale-95"
+                    >
+                      ببینە
+                    </button>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          </div>
+          
+          {/* Decorative icons behind */}
+          <div className="absolute top-1/2 -translate-y-1/2 left-[-20px] md:left-20 opacity-5 md:opacity-10 rotate-12 group-hover:scale-110 group-hover:-rotate-6 transition-all duration-1000 pointer-events-none">
+            <Plane size={240} className="md:w-[400px] md:h-[400px]" />
+          </div>
+          <div className="absolute top-1/2 -translate-y-1/2 right-[-20px] md:right-20 opacity-5 md:opacity-10 -rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-1000 pointer-events-none">
+            <Plane size={240} className="rotate-180 md:w-[400px] md:h-[400px]" />
+          </div>
+          
+          <div className="absolute inset-0 bg-gradient-to-tr from-rose-700/50 to-transparent" />
+        </section>
+      )}
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 md:px-10 py-16 md:py-24">

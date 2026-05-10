@@ -17,8 +17,11 @@ service cloud.firestore {
     }
 
     match /packages/{packageId} {
-      allow read: if true; 
-      allow write: if true;
+      allow read, write: if true;
+    }
+
+    match /settings/{settingId} {
+      allow read, write: if true;
     }
     
     // Connection test document

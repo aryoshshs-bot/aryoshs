@@ -1,4 +1,4 @@
-import { PDFMetadata } from '../types';
+import { PDFMetadata, AppSettings } from '../types';
 import { db, auth } from './firebase';
 import { 
   collection, 
@@ -9,7 +9,8 @@ import {
   query, 
   orderBy, 
   onSnapshot,
-  setDoc
+  setDoc,
+  getDoc
 } from 'firebase/firestore';
 
 enum OperationType {
@@ -84,6 +85,41 @@ export const packageService = {
       await deleteDoc(doc(db, COLLECTION_NAME, pkg.id));
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `${COLLECTION_NAME}/${pkg.id}`);
+    }
+  },
+
+  getSettings: async (): Promise<AppSettings | null> => {
+    try {
+      const docRef = doc(db, 'settings', 'global');
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        return docSnap.data() as AppSettings;
+      }
+      return null;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, 'settings/global');
+      return null;
+    }
+  },
+
+  subscribeToSettings: (callback: (settings: AppSettings | null) => void) => {
+    const docRef = doc(db, 'settings', 'global');
+    return onSnapshot(docRef, (doc) => {
+      if (doc.exists()) {
+        callback(doc.data() as AppSettings);
+      } else {
+        callback(null);
+      }
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'settings/global');
+    });
+  },
+
+  updateSettings: async (settings: AppSettings) => {
+    try {
+      await setDoc(doc(db, 'settings', 'global'), settings);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'settings/global');
     }
   }
 };

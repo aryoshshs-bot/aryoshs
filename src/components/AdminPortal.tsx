@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Upload, 
   FileText, 
@@ -20,7 +20,7 @@ import {
   Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PDFMetadata } from '../types';
+import { PDFMetadata, AppSettings } from '../types';
 import { packageService } from '../lib/packageService';
 
 interface AdminPortalProps {
@@ -29,20 +29,60 @@ interface AdminPortalProps {
   onUpload: () => void;
   onDelete: (id: string) => void;
   onView: (pdf: PDFMetadata) => void;
+  settings: AppSettings | null;
+  onUpdateSettings: (settings: AppSettings) => void;
 }
 
-export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView }: AdminPortalProps) {
+export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView, settings, onUpdateSettings }: AdminPortalProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
   const [pdfExternalUrl, setPdfExternalUrl] = useState('');
+  const [isEidPackage, setIsEidPackage] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
   const [copyingId, setCopyingId] = useState<string | null>(null);
+
+  // Announcement local state for the modal
+  const [localSettings, setLocalSettings] = useState<AppSettings>(settings || {
+    showAnnouncement: false,
+    announcementText: 'پاکێجی تایبەتی جەژن ئێستا بەردەستە!',
+    announcementTitle: 'ئۆفەری تایبەتی جەژن'
+  });
+
+  useEffect(() => {
+    if (settings) {
+      setLocalSettings(settings);
+    }
+  }, [settings]);
 
   const handleAddPackageClick = () => {
     setUploadTitle('');
     setPdfExternalUrl('');
+    setIsEidPackage(false);
     setShowUploadModal(true);
+  };
+
+  const handleOpenSettings = () => {
+    if (settings) {
+      setLocalSettings(settings);
+    }
+    setShowSettingsModal(true);
+  };
+
+  const handleSaveSettings = async () => {
+    setIsSavingSettings(true);
+    try {
+      await packageService.updateSettings(localSettings);
+      onUpdateSettings(localSettings);
+      setShowSettingsModal(false);
+    } catch (err) {
+      console.error('Failed to save settings:', err);
+      alert('هەڵەیەک ڕوویدا لە کاتی پاشەکەوتکردنی ڕێکخستنەکان.');
+    } finally {
+      setIsSavingSettings(false);
+    }
   };
 
   const handleCopyLink = (id: string) => {
@@ -74,7 +114,8 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         url: pdfExternalUrl.trim(),
         uploadDate: Date.now(),
         size: 0,
-        authorId: 'admin'
+        authorId: 'admin',
+        isEidPackage: isEidPackage
       };
 
       await packageService.addPackage(newPdf);
@@ -134,6 +175,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               <li className="bg-white border border-brand-border px-3 py-3 md:px-5 md:py-3.5 rounded-xl text-brand-accent flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest shadow-sm">
                 <Database size={20} className="md:w-5 md:h-5" />
                 <span className="hidden md:block">بەڵگەنامەکان</span>
+              </li>
+              <li 
+                onClick={handleOpenSettings}
+                className="px-3 py-3 md:px-5 md:py-3.5 rounded-xl hover:bg-white/50 cursor-pointer flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest transition-all"
+              >
+                <Plus size={20} className="md:w-5 md:h-5 text-brand-accent" />
+                <span className="hidden md:block">ڕێکخستنی جەژن</span>
               </li>
               <li className="px-3 py-3 md:px-5 md:py-3 opacity-40 hover:opacity-80 cursor-not-allowed flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest">
                 <Lock size={20} className="md:w-5 md:h-5" />
@@ -323,6 +371,19 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     </div>
                     <p className="text-[9px] opacity-30 font-bold uppercase leading-relaxed font-sans mr-1">دڵنیابەرەوە لینکەکە بۆ هەموان دەستکراوە بێت (Public).</p>
                   </div>
+
+                  <div className="flex items-center justify-between p-4 bg-brand-bg rounded-xl border border-brand-border">
+                    <div className="flex flex-col">
+                      <span className="text-sm font-bold text-brand-text">پاکێجی تایبەتی جەژن</span>
+                      <span className="text-[10px] text-brand-muted uppercase font-bold tracking-widest">پیشاندان لە پانێڵی جەژن</span>
+                    </div>
+                    <button 
+                      onClick={() => setIsEidPackage(!isEidPackage)}
+                      className={`w-12 h-6 rounded-full transition-colors relative ${isEidPackage ? 'bg-brand-accent' : 'bg-brand-border'}`}
+                    >
+                      <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isEidPackage ? 'left-1' : 'left-7'}`} />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 md:gap-4 pt-4 md:pt-6">
@@ -403,6 +464,80 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 >
                   سڕینەوەی پاکێج
                 </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Settings Modal */}
+      <AnimatePresence>
+        {showSettingsModal && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowSettingsModal(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-md"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-2xl p-8 w-full max-w-md relative z-10 shadow-2xl"
+              dir="rtl"
+            >
+              <h2 className="text-2xl font-black text-brand-text mb-6">ڕێکخستنی پاکێجی جەژن</h2>
+              
+              <div className="space-y-6">
+                <div className="flex items-center justify-between p-4 bg-brand-surface rounded-xl border border-brand-border">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-bold text-brand-text">چالاککردنی پانێڵ</span>
+                    <span className="text-[10px] text-brand-muted uppercase font-bold tracking-widest">پیشاندانی پانێڵی سووری جەژن</span>
+                  </div>
+                  <button 
+                    onClick={() => setLocalSettings(prev => ({ ...prev, showAnnouncement: !prev.showAnnouncement }))}
+                    className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.showAnnouncement ? 'bg-brand-accent' : 'bg-brand-border'}`}
+                  >
+                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${localSettings.showAnnouncement ? 'left-1' : 'left-7'}`} />
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-brand-muted uppercase tracking-widest mr-1">ناونیشانی پانێڵ</label>
+                  <input 
+                    type="text"
+                    value={localSettings.announcementTitle}
+                    onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementTitle: e.target.value }))}
+                    className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-3 text-sm font-bold focus:border-brand-accent outline-none"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-brand-muted uppercase tracking-widest mr-1">دەقی پانێڵ</label>
+                  <textarea 
+                    value={localSettings.announcementText}
+                    onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementText: e.target.value }))}
+                    className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-3 text-sm font-bold focus:border-brand-accent outline-none h-24 resize-none"
+                  />
+                </div>
+
+                <div className="flex gap-4 pt-4">
+                  <button 
+                    onClick={() => setShowSettingsModal(false)}
+                    className="flex-1 px-6 py-4 rounded-xl text-xs font-bold uppercase border border-brand-border hover:bg-brand-surface transition-all"
+                  >
+                    پاشگەزبوونەوە
+                  </button>
+                  <button 
+                    onClick={handleSaveSettings}
+                    disabled={isSavingSettings}
+                    className="flex-1 px-6 py-4 bg-brand-accent text-white rounded-xl font-bold text-xs uppercase shadow-lg shadow-amber-900/20 disabled:opacity-50"
+                  >
+                    {isSavingSettings ? 'خەریکی پاشەکەوتە...' : 'پاشەکەوتکردن'}
+                  </button>
+                </div>
               </div>
             </motion.div>
           </div>
