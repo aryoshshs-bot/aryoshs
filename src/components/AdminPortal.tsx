@@ -86,7 +86,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   };
 
   const handleCopyLink = (id: string) => {
-    const link = `${window.location.origin}/package/${id}`;
+    const link = `${window.location.origin}/p/${id}`;
     navigator.clipboard.writeText(link);
     setCopyingId(id);
     setTimeout(() => setCopyingId(null), 2000);

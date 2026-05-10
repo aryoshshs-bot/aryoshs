@@ -124,6 +124,10 @@ function MainContent() {
           </>
         } />
 
+        <Route path="/p/:id" element={
+          <PackageRouter pdfs={pdfs} isLoading={isLoading} />
+        } />
+
         <Route path="/login" element={
           <div className="relative">
             <button 
