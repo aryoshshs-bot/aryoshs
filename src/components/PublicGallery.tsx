@@ -13,7 +13,8 @@ import {
   Grid,
   List as ListIcon,
   ChevronRight,
-  Plane
+  Plane,
+  Plus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings } from '../types';
@@ -87,56 +88,73 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
 
       {/* Announcement Panel */}
       {settings?.showAnnouncement && (
-        <section className="bg-rose-600 text-white py-12 md:py-20 px-6 border-y border-rose-700 relative overflow-hidden group">
+        <section className="bg-rose-600 text-white py-16 md:py-28 px-6 border-y border-rose-700 relative overflow-hidden group">
           <div className="max-w-6xl mx-auto relative z-10">
-            <div className="flex flex-col items-center text-center mb-12 md:mb-16">
+            <div className="flex flex-col items-center text-center mb-16 md:mb-24">
               <motion.div 
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
-                className="bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mb-6 border border-white/30"
+                className="bg-white/20 backdrop-blur-md px-6 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-[0.4em] mb-8 border border-white/30 shadow-2xl"
               >
-                {settings.announcementTitle}
+                {settings.announcementTitle || 'ئۆفەری تایبەتی جەژن'}
               </motion.div>
-              <h2 className="text-3xl md:text-6xl font-sans font-bold tracking-tight mb-6 leading-tight max-w-4xl">
-                {settings.announcementText}
+              <h2 className="text-4xl md:text-7xl font-sans font-bold tracking-tight mb-8 leading-tight max-w-4xl drop-shadow-lg">
+                {settings.announcementText || 'پاکێجی تایبەتی جەژن ئێستا بەردەستە!'}
               </h2>
-              <div className="w-20 h-1 bg-white/40 rounded-full group-hover:w-40 transition-all duration-700" />
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-1 bg-white/40 rounded-full" />
+                <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                <div className="w-12 h-1 bg-white/40 rounded-full" />
+              </div>
             </div>
 
             {/* Eid Packages Display */}
-            {pdfList.filter(p => p.isEidPackage).length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {pdfList.filter(p => p.isEidPackage).length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
                 {pdfList.filter(p => p.isEidPackage).map((pdf) => (
                   <motion.div 
                     key={pdf.id}
-                    whileHover={{ y: -5 }}
-                    className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-6 flex flex-col items-center text-center group/card transition-all hover:bg-white/20"
+                    whileHover={{ y: -10, scale: 1.02 }}
+                    className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl p-8 flex flex-col items-center text-center group/card transition-all hover:bg-white/20 shadow-2xl relative overflow-hidden"
                   >
-                    <div className="p-4 bg-white/10 rounded-full mb-4 group-hover/card:bg-white/30 transition-colors">
-                      <FileText size={32} className="text-white" />
+                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover/card:opacity-30 transition-opacity">
+                      <Plane size={80} className="-rotate-12" />
                     </div>
-                    <h3 className="font-bold text-lg mb-6 line-clamp-2 min-h-[3.5rem] flex items-center">{pdf.title}</h3>
+                    
+                    <div className="p-5 bg-white/20 rounded-2xl mb-6 group-hover/card:bg-white/40 transition-all group-hover/card:scale-110">
+                      <FileText size={40} className="text-white" />
+                    </div>
+                    
+                    <h3 className="font-bold text-xl md:text-2xl mb-8 line-clamp-2 min-h-[4rem] flex items-center drop-shadow-md">{pdf.title}</h3>
+                    
                     <button 
                       onClick={() => onView(pdf)}
-                      className="w-full py-3 bg-white text-rose-600 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-rose-50 transition-all shadow-xl shadow-rose-900/20 active:scale-95"
+                      className="w-full py-4 bg-white text-rose-600 rounded-xl font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl shadow-rose-950/40 hover:bg-rose-50 transition-all active:scale-95 group-hover/card:bg-white"
                     >
-                      ببینە
+                      بۆرانبینین
                     </button>
+                    
+                    <div className="mt-6 flex items-center gap-2 opacity-40 text-[10px] font-black uppercase tracking-widest">
+                       <Plus size={10} />
+                       <span>پاکێجی تایبەت</span>
+                    </div>
                   </motion.div>
                 ))}
               </div>
+            ) : (
+              <div className="text-center py-10 opacity-40 italic font-bold">تکایە چاوەڕێ بکەن بۆ پاکێجە نوێیەکان...</div>
             )}
           </div>
           
           {/* Decorative icons behind */}
-          <div className="absolute top-1/2 -translate-y-1/2 left-[-20px] md:left-20 opacity-5 md:opacity-10 rotate-12 group-hover:scale-110 group-hover:-rotate-6 transition-all duration-1000 pointer-events-none">
-            <Plane size={240} className="md:w-[400px] md:h-[400px]" />
+          <div className="absolute top-1/2 -translate-y-1/2 left-[-100px] md:left-0 opacity-5 md:opacity-20 rotate-12 group-hover:scale-110 group-hover:-rotate-6 transition-all duration-1000 pointer-events-none">
+            <Plane size={400} className="md:w-[600px] md:h-[600px]" />
           </div>
-          <div className="absolute top-1/2 -translate-y-1/2 right-[-20px] md:right-20 opacity-5 md:opacity-10 -rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-1000 pointer-events-none">
-            <Plane size={240} className="rotate-180 md:w-[400px] md:h-[400px]" />
+          <div className="absolute top-1/2 -translate-y-1/2 right-[-100px] md:right-0 opacity-5 md:opacity-20 -rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-1000 pointer-events-none">
+            <Plane size={400} className="rotate-180 md:w-[600px] md:h-[600px]" />
           </div>
           
-          <div className="absolute inset-0 bg-gradient-to-tr from-rose-700/50 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-tr from-rose-800/60 via-transparent to-rose-400/20" />
         </section>
       )}
 

@@ -252,9 +252,15 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                       <FileText size={48} className="text-brand-accent opacity-20 group-hover:opacity-60 transition-all" />
                     </div>
                     
-                    <h3 className="font-bold truncate text-xl text-brand-text mb-6 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
+                    <h3 className="font-bold truncate text-xl text-brand-text mb-3 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
                     
-                    <div className="flex items-center justify-center gap-3 w-full">
+                    {pdf.isEidPackage && (
+                      <div className="mb-4 px-3 py-1 bg-rose-100 text-rose-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-rose-200">
+                        پاکێجی جەژن
+                      </div>
+                    )}
+                    
+                    <div className="flex items-center justify-center gap-3 w-full mt-auto">
                        <button 
                         onClick={() => onView(pdf)}
                         className="p-3 bg-brand-surface hover:bg-brand-accent hover:text-white rounded-xl border border-brand-border transition-all text-brand-accent shadow-sm"
