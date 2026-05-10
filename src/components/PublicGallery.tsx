@@ -42,7 +42,6 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
           />
           <div className="flex flex-col border-r border-brand-border pr-3 md:pr-6">
             <span className="font-sans text-lg md:text-2xl leading-none text-brand-text font-bold tracking-tight uppercase">کۆچ تراڤڵ</span>
-            <span className="text-[10px] md:text-xs font-sans uppercase tracking-[0.4em] text-brand-accent font-bold leading-none mt-1 md:mt-2">پاکێجەکانی کۆمپانیا</span>
           </div>
         </div>
         
@@ -61,24 +60,23 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-28 pb-12 md:pt-60 md:pb-32 px-6 md:px-10 relative overflow-hidden bg-brand-surface border-b border-brand-border">
+      <section className="pt-28 pb-4 md:pt-60 md:pb-32 px-6 md:px-10 relative overflow-hidden bg-brand-surface border-b border-brand-border">
         <div className="max-w-6xl mx-auto flex flex-col items-center">
-            <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-4 mb-6 md:mb-10"
-            >
-               <span className="text-[10px] md:text-xs font-sans uppercase tracking-[0.6em] text-brand-accent font-bold">ئەرشیفی گەشتیاریی نایاب</span>
-            </motion.div>
-            
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.8 }}
-              className="font-sans font-bold text-4xl sm:text-6xl md:text-9xl text-brand-text mb-8 md:mb-20 text-center leading-tight tracking-tighter"
+              className="font-sans font-bold text-4xl sm:text-6xl md:text-9xl text-brand-text mb-6 md:mb-20 text-center leading-tight tracking-tighter"
             >
               پاکێجەکانی کۆچ
             </motion.h1>
+            <motion.div 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center gap-4 mb-8 md:mb-10"
+            >
+               <span className="text-[10px] md:text-xs font-sans uppercase tracking-[0.6em] text-brand-accent font-bold">ئەرشیفی گەشتیاریی نایاب</span>
+            </motion.div>
         </div>
 
         {/* Decorative Grid Accent */}
@@ -88,17 +86,17 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
 
       {/* Announcement Panel */}
       {settings?.showAnnouncement && (
-        <section className="bg-rose-600 text-white py-12 md:py-28 px-6 border-y border-rose-700 relative overflow-hidden group">
+        <section className="bg-rose-600 text-white py-10 md:py-28 px-6 border-y border-rose-700 relative overflow-hidden group">
           <div className="max-w-6xl mx-auto relative z-10">
-            <div className="flex flex-col items-center text-center mb-10 md:mb-24">
+            <div className="flex flex-col items-center text-center mb-8 md:mb-24">
               <motion.div 
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
-                className="bg-white/20 backdrop-blur-md px-6 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-[0.4em] mb-8 border border-white/30 shadow-2xl"
+                className="bg-white/20 backdrop-blur-md px-6 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-[0.4em] mb-6 border border-white/30 shadow-2xl"
               >
                 {settings.announcementTitle || 'ئۆفەری تایبەتی جەژن'}
               </motion.div>
-              <h2 className="text-4xl md:text-7xl font-sans font-bold tracking-tight mb-8 leading-tight max-w-4xl drop-shadow-lg">
+              <h2 className="text-3xl md:text-7xl font-sans font-bold tracking-tight mb-6 leading-tight max-w-4xl drop-shadow-lg">
                 {settings.announcementText || 'پاکێجی تایبەتی جەژن ئێستا بەردەستە!'}
               </h2>
               <div className="flex items-center gap-4">
@@ -162,8 +160,8 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       <main className="max-w-7xl mx-auto px-6 md:px-10 py-12 md:py-24">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 mb-8 md:mb-20 border-b border-brand-border pb-10 md:pb-12 text-right md:text-right">
            <div>
-              <h3 className="text-2xl md:text-4xl font-sans font-bold tracking-tighter text-brand-text uppercase">کەتەلۆگی پاکێجەکان</h3>
-              <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-widest uppercase mt-2 md:mt-3">ئەرشیفی خشتەی گەشتی دیجیتاڵی</p>
+              <h3 className="text-2xl md:text-4xl font-sans font-bold tracking-tighter text-brand-text uppercase">پاکێجەکان</h3>
+              <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-widest uppercase mt-2 md:mt-3">هەموو گەشتە بڵاوکراوەکان</p>
            </div>
 
            <div className="flex items-center justify-between md:justify-end gap-4 md:gap-6">
