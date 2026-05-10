@@ -216,11 +216,11 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-6 md:p-10 bg-white overflow-auto relative">
+        <main className="flex-1 p-5 md:p-10 bg-white overflow-auto relative">
           <div className="max-w-6xl mx-auto">
-            <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 md:gap-8 mb-10 md:mb-12">
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 md:gap-8 mb-8 md:mb-12">
               <div className="text-right">
-                <h1 className="text-3xl md:text-5xl font-sans font-bold tracking-tighter mb-2 md:mb-3 text-brand-text uppercase">کەتەلۆگی خشتەی گەشتەکان</h1>
+                <h1 className="text-2xl md:text-5xl font-sans font-bold tracking-tighter mb-2 md:mb-3 text-brand-text uppercase">کەتەلۆگی خشتەی گەشتەکان</h1>
                 <p className="text-sm md:text-base text-brand-muted font-bold opacity-50">بەڕێوەبردن و بڵاوکردنەوەی پاکێجەکانی گەشت بۆ کڕیاران</p>
               </div>
               
@@ -296,8 +296,8 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             </div>
 
       {/* Recent Activity Footer Log */}
-      <div className="mt-16 border-t border-brand-border pt-10 pb-8">
-        <h4 className="text-[10px] uppercase tracking-widest text-brand-muted opacity-30 mb-6 font-sans font-bold text-right">تۆماری چالاکییەکان</h4>
+      <div className="mt-12 border-t border-brand-border pt-8 pb-6">
+        <h4 className="text-[10px] uppercase tracking-widest text-brand-muted opacity-30 mb-4 font-sans font-bold text-right">تۆماری چالاکییەکان</h4>
         <div className="space-y-4">
           <div className="flex justify-between text-[11px] font-bold items-center">
             <div className="flex items-center gap-3">
@@ -336,46 +336,46 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-brand-bg border border-brand-border rounded-2xl p-6 md:p-10 w-full max-w-lg relative z-10 shadow-2xl overflow-y-auto max-h-[90vh]"
+              className="bg-brand-bg border border-brand-border rounded-2xl p-6 w-full max-w-lg relative z-10 shadow-2xl overflow-y-auto max-h-[90vh]"
               dir="rtl"
             >
-              <div className="flex items-center gap-4 md:gap-6 mb-8 md:mb-10">
-                <div className="w-12 h-12 md:w-14 md:h-14 bg-brand-accent/20 text-brand-accent rounded-xl flex items-center justify-center shrink-0">
-                  <FileText size={28} />
+              <div className="flex items-center gap-4 md:gap-6 mb-6 md:mb-10">
+                <div className="w-10 h-10 md:w-14 md:h-14 bg-brand-accent/20 text-brand-accent rounded-xl flex items-center justify-center shrink-0">
+                  <FileText size={24} className="md:w-7 md:h-7" />
                 </div>
                 <div>
-                  <h2 className="text-xl md:text-2xl font-sans text-brand-text font-black uppercase tracking-tight">زانیاریی پاکێج</h2>
-                  <p className="text-[10px] md:text-xs uppercase tracking-widest opacity-40 font-sans font-bold">خشتەی میتاداتای دیاری بکە</p>
+                  <h2 className="text-lg md:text-2xl font-sans text-brand-text font-black uppercase tracking-tight">زانیاریی پاکێج</h2>
+                  <p className="text-[9px] md:text-xs uppercase tracking-widest opacity-40 font-sans font-bold">خشتەی میتاداتای دیاری بکە</p>
                 </div>
               </div>
 
-                <div className="space-y-6 md:space-y-8">
-                  <div className="space-y-2 md:space-y-3">
-                    <label className="text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">ناونیشانی پاکێج (ناوی گەشت)</label>
+                <div className="space-y-5 md:space-y-8">
+                  <div className="space-y-2">
+                    <label className="text-[10px] md:text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">ناونیشانی پاکێج (ناوی گەشت)</label>
                     <input 
                       type="text" 
                       value={uploadTitle}
                       onChange={(e) => setUploadTitle(e.target.value)}
                       placeholder="بۆ نموونە: گەشتی مالدیڤی ناوازە"
                       autoFocus
-                      className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-4 md:px-6 md:py-5 text-sm md:text-base font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20 shadow-inner"
+                      className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-3 md:px-6 md:py-5 text-sm md:text-base font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20 shadow-inner"
                     />
                   </div>
 
-                  <div className="space-y-2 md:space-y-3">
-                    <label className="text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">لینکی PDF (Google Drive یان بەستەری تر)</label>
+                  <div className="space-y-2">
+                    <label className="text-[10px] md:text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">لینکی PDF (Google Drive یان بەستەری تر)</label>
                     <div className="relative">
-                      <LinkIcon size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-accent opacity-50" />
+                      <LinkIcon size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-accent opacity-50" />
                       <input 
                         type="url" 
                         dir="ltr"
                         value={pdfExternalUrl}
                         onChange={(e) => setPdfExternalUrl(e.target.value)}
                         placeholder="https://drive.google.com/file/..."
-                        className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-4 pl-12 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20 shadow-inner"
+                        className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-3 pl-10 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20 shadow-inner"
                       />
                     </div>
-                    <p className="text-[9px] opacity-30 font-bold uppercase leading-relaxed font-sans mr-1">دڵنیابەرەوە لینکەکە بۆ هەموان دەستکراوە بێت (Public).</p>
+                    <p className="text-[8px] md:text-[9px] opacity-30 font-bold uppercase leading-relaxed font-sans mr-1">دڵنیابەرەوە لینکەکە بۆ هەموان دەستکراوە بێت (Public).</p>
                   </div>
 
                   <div className="flex items-center justify-between p-4 bg-brand-bg rounded-xl border border-brand-border">

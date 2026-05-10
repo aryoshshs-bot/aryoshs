@@ -32,7 +32,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
       {/* Navigation Bar */}
-      <nav className="fixed top-0 w-full bg-brand-bg/80 backdrop-blur-md py-4 md:py-8 z-30 border-b border-brand-border flex justify-between items-center px-6 md:px-16">
+      <nav className="fixed top-0 w-full bg-brand-bg/80 backdrop-blur-md py-3 md:py-8 z-30 border-b border-brand-border flex justify-between items-center px-6 md:px-16">
         <div className="flex items-center gap-3 md:gap-6">
           <img 
             src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
@@ -61,7 +61,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-32 pb-20 md:pt-60 md:pb-32 px-6 md:px-10 relative overflow-hidden bg-brand-surface border-b border-brand-border">
+      <section className="pt-28 pb-12 md:pt-60 md:pb-32 px-6 md:px-10 relative overflow-hidden bg-brand-surface border-b border-brand-border">
         <div className="max-w-6xl mx-auto flex flex-col items-center">
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
@@ -75,7 +75,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.8 }}
-              className="font-sans font-bold text-4xl sm:text-6xl md:text-9xl text-brand-text mb-12 md:mb-20 text-center leading-tight tracking-tighter"
+              className="font-sans font-bold text-4xl sm:text-6xl md:text-9xl text-brand-text mb-8 md:mb-20 text-center leading-tight tracking-tighter"
             >
               پاکێجەکانی کۆچ
             </motion.h1>
@@ -88,9 +88,9 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
 
       {/* Announcement Panel */}
       {settings?.showAnnouncement && (
-        <section className="bg-rose-600 text-white py-16 md:py-28 px-6 border-y border-rose-700 relative overflow-hidden group">
+        <section className="bg-rose-600 text-white py-12 md:py-28 px-6 border-y border-rose-700 relative overflow-hidden group">
           <div className="max-w-6xl mx-auto relative z-10">
-            <div className="flex flex-col items-center text-center mb-16 md:mb-24">
+            <div className="flex flex-col items-center text-center mb-10 md:mb-24">
               <motion.div 
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
@@ -125,7 +125,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                       <FileText size={40} className="text-white" />
                     </div>
                     
-                    <h3 className="font-bold text-xl md:text-2xl mb-8 line-clamp-2 min-h-[4rem] flex items-center drop-shadow-md">{pdf.title}</h3>
+                    <h3 className="font-bold text-xl md:text-2xl mb-4 md:mb-8 line-clamp-2 min-h-[4rem] flex items-center drop-shadow-md">{pdf.title}</h3>
                     
                     <button 
                       onClick={() => onView(pdf)}
@@ -159,8 +159,8 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       )}
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 md:px-10 py-16 md:py-24">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 mb-12 md:mb-20 border-b border-brand-border pb-10 md:pb-12 text-right md:text-right">
+      <main className="max-w-7xl mx-auto px-6 md:px-10 py-12 md:py-24">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 mb-8 md:mb-20 border-b border-brand-border pb-10 md:pb-12 text-right md:text-right">
            <div>
               <h3 className="text-2xl md:text-4xl font-sans font-bold tracking-tighter text-brand-text uppercase">کەتەلۆگی پاکێجەکان</h3>
               <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-widest uppercase mt-2 md:mt-3">ئەرشیفی خشتەی گەشتی دیجیتاڵی</p>
@@ -257,8 +257,8 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       </main>
 
       {/* Footer */}
-      <footer className="py-24 px-8 border-t border-brand-border bg-brand-surface">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-12">
+      <footer className="py-16 md:py-24 px-6 md:px-8 border-t border-brand-border bg-brand-surface">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 md:gap-12">
            <div className="flex flex-col items-center md:items-start">
               <div className="flex items-center gap-4 mb-4">
                 <img 

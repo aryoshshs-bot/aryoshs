@@ -134,7 +134,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
             title={title}
           />
         ) : (
-          <div className="p-4 md:p-12">
+          <div className="p-2 md:p-12">
             <motion.div 
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -144,7 +144,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
                 file={url}
                 onLoadSuccess={onDocumentLoadSuccess}
                 loading={
-                  <div className="flex flex-col items-center justify-center py-20 md:py-40 px-10 md:px-20 gap-6 bg-white rounded-2xl shadow-2xl border border-brand-border">
+                  <div className="flex flex-col items-center justify-center py-20 md:py-40 px-6 md:px-20 gap-6 bg-white rounded-2xl shadow-2xl border border-brand-border">
                     <div className="relative">
                       <div className="w-10 h-10 md:w-12 md:h-12 border-2 border-brand-accent/20 rounded-full animate-[spin_3s_linear_infinite]" />
                       <div className="absolute inset-0 flex items-center justify-center">
@@ -156,7 +156,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
                 }
               >
                 {Array.from({ length: numPages || 0 }, (_, index) => (
-                  <div key={`page_${index + 1}`} className="shadow-2xl border border-brand-border mb-4 md:mb-8 last:mb-0 max-w-full overflow-hidden">
+                  <div key={`page_${index + 1}`} className="shadow-2xl border border-brand-border mb-2 md:mb-8 last:mb-0 max-w-full overflow-hidden">
                     <Page 
                       pageNumber={index + 1} 
                       scale={scale} 
