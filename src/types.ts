@@ -12,6 +12,7 @@ export interface PDFMetadata {
   size?: number; // In bytes
   authorId: string;
   isEidPackage?: boolean;
+  panelTag?: string; // Target panel tag
 }
 
 export interface User {
@@ -20,8 +21,21 @@ export interface User {
   role: 'admin' | 'public';
 }
 
+export interface Panel {
+  id: string;
+  title: string;
+  text: string;
+  color: string;
+  iconUrl?: string;
+  isActive: boolean;
+  tag: string;
+}
+
 export interface AppSettings {
   showAnnouncement: boolean;
   announcementText: string;
   announcementTitle: string;
+  announcementColor?: string;
+  announcementIconUrl?: string;
+  panels?: Panel[];
 }

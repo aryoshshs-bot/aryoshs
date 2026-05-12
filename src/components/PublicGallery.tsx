@@ -26,6 +26,101 @@ interface PublicGalleryProps {
   settings: AppSettings | null;
 }
 
+interface PanelSectionProps {
+  title: string;
+  text: string;
+  color?: string;
+  iconUrl?: string;
+  pdfs: PDFMetadata[];
+  onView: (pdf: PDFMetadata) => void;
+}
+
+const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl, pdfs, onView }) => {
+  return (
+    <section 
+      className="text-white py-10 md:py-28 px-6 border-y relative overflow-hidden group transition-all duration-700"
+      style={{ 
+        backgroundColor: color || '#e11d48',
+        borderColor: color ? `${color}33` : '#be123c'
+      }}
+    >
+      <div className="max-w-6xl mx-auto relative z-10">
+        <div className="flex flex-col items-center text-center mb-8 md:mb-24">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            className="bg-white/20 backdrop-blur-md px-6 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-normal mb-6 border border-white/30 shadow-2xl flex items-center gap-3"
+          >
+            {iconUrl && (
+              <img 
+                src={iconUrl} 
+                alt="" 
+                className="w-4 h-4 md:w-6 md:h-6 object-contain rounded-sm"
+                referrerPolicy="no-referrer"
+              />
+            )}
+            {title}
+          </motion.div>
+          <h2 className="text-3xl md:text-7xl font-sans font-bold tracking-tight mb-6 leading-tight max-w-4xl drop-shadow-lg">
+            {text}
+          </h2>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-1 bg-white/40 rounded-full" />
+            <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
+            <div className="w-12 h-1 bg-white/40 rounded-full" />
+          </div>
+        </div>
+
+        {pdfs.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+            {pdfs.map((pdf) => (
+              <motion.div 
+                key={pdf.id}
+                whileHover={{ y: -10, scale: 1.02 }}
+                className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl p-8 flex flex-col items-center text-center group/card transition-all hover:bg-white/20 shadow-2xl relative overflow-hidden"
+              >
+                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover/card:opacity-30 transition-opacity">
+                  <Plane size={80} className="-rotate-12" />
+                </div>
+                
+                <div className="p-5 bg-white/20 rounded-2xl mb-6 group-hover/card:bg-white/40 transition-all group-hover/card:scale-110">
+                  <FileText size={40} className="text-white" />
+                </div>
+                
+                <h3 className="font-bold text-xl md:text-2xl mb-4 md:mb-8 line-clamp-2 min-h-[4rem] flex items-center drop-shadow-md">{pdf.title}</h3>
+                
+                <button 
+                  onClick={() => onView(pdf)}
+                  className="w-full py-4 bg-white rounded-xl font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl hover:bg-white/90 transition-all active:scale-95 group-hover/card:bg-white"
+                  style={{ color: color || '#e11d48' }}
+                >
+                  ببینە
+                </button>
+                
+                <div className="mt-6 flex items-center gap-2 opacity-40 text-[10px] font-black uppercase tracking-normal">
+                   <Plus size={10} />
+                   <span>{title}</span>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-10 opacity-40 italic font-bold">تکایە چاوەڕێ بکەن بۆ پاکێجە نوێیەکان...</div>
+        )}
+      </div>
+      
+      <div className="absolute top-1/2 -translate-y-1/2 left-[-100px] md:left-0 opacity-5 md:opacity-20 rotate-12 group-hover:scale-110 group-hover:-rotate-6 transition-all duration-1000 pointer-events-none">
+        <Plane size={400} className="md:w-[600px] md:h-[600px]" />
+      </div>
+      <div className="absolute top-1/2 -translate-y-1/2 right-[-100px] md:right-0 opacity-5 md:opacity-20 -rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-1000 pointer-events-none">
+        <Plane size={400} className="rotate-180 md:w-[600px] md:h-[600px]" />
+      </div>
+      
+      <div className="absolute inset-0 bg-gradient-to-tr from-black/20 via-transparent to-white/10" />
+    </section>
+  );
+};
+
 export default function PublicGallery({ pdfList, onView, onAdminClick, settings }: PublicGalleryProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -75,7 +170,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
               animate={{ opacity: 1, y: 0 }}
               className="flex items-center gap-4 mb-8 md:mb-10"
             >
-               <span className="text-[10px] md:text-xs font-sans uppercase tracking-[0.6em] text-brand-accent font-bold">ئەرشیفی گەشتیاریی نایاب</span>
+               <span className="text-[10px] md:text-xs font-sans uppercase tracking-normal text-brand-accent font-bold">ئەرشیفی گەشتیاریی نایاب</span>
             </motion.div>
         </div>
 
@@ -84,84 +179,37 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
              style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '30px 30px' }} />
       </section>
 
-      {/* Announcement Panel */}
+      {/* Announcement Panel (Original Exclusive) */}
       {settings?.showAnnouncement && (
-        <section className="bg-rose-600 text-white py-10 md:py-28 px-6 border-y border-rose-700 relative overflow-hidden group">
-          <div className="max-w-6xl mx-auto relative z-10">
-            <div className="flex flex-col items-center text-center mb-8 md:mb-24">
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                className="bg-white/20 backdrop-blur-md px-6 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-[0.4em] mb-6 border border-white/30 shadow-2xl"
-              >
-                {settings.announcementTitle || 'ئۆفەری تایبەتی جەژن'}
-              </motion.div>
-              <h2 className="text-3xl md:text-7xl font-sans font-bold tracking-tight mb-6 leading-tight max-w-4xl drop-shadow-lg">
-                {settings.announcementText || 'پاکێجی تایبەتی جەژن ئێستا بەردەستە!'}
-              </h2>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-1 bg-white/40 rounded-full" />
-                <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                <div className="w-12 h-1 bg-white/40 rounded-full" />
-              </div>
-            </div>
-
-            {/* Eid Packages Display */}
-            {pdfList.filter(p => p.isEidPackage).length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
-                {pdfList.filter(p => p.isEidPackage).map((pdf) => (
-                  <motion.div 
-                    key={pdf.id}
-                    whileHover={{ y: -10, scale: 1.02 }}
-                    className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl p-8 flex flex-col items-center text-center group/card transition-all hover:bg-white/20 shadow-2xl relative overflow-hidden"
-                  >
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover/card:opacity-30 transition-opacity">
-                      <Plane size={80} className="-rotate-12" />
-                    </div>
-                    
-                    <div className="p-5 bg-white/20 rounded-2xl mb-6 group-hover/card:bg-white/40 transition-all group-hover/card:scale-110">
-                      <FileText size={40} className="text-white" />
-                    </div>
-                    
-                    <h3 className="font-bold text-xl md:text-2xl mb-4 md:mb-8 line-clamp-2 min-h-[4rem] flex items-center drop-shadow-md">{pdf.title}</h3>
-                    
-                    <button 
-                      onClick={() => onView(pdf)}
-                      className="w-full py-4 bg-white text-rose-600 rounded-xl font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl shadow-rose-950/40 hover:bg-rose-50 transition-all active:scale-95 group-hover/card:bg-white"
-                    >
-                      بۆرانبینین
-                    </button>
-                    
-                    <div className="mt-6 flex items-center gap-2 opacity-40 text-[10px] font-black uppercase tracking-widest">
-                       <Plus size={10} />
-                       <span>پاکێجی تایبەت</span>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-10 opacity-40 italic font-bold">تکایە چاوەڕێ بکەن بۆ پاکێجە نوێیەکان...</div>
-            )}
-          </div>
-          
-          {/* Decorative icons behind */}
-          <div className="absolute top-1/2 -translate-y-1/2 left-[-100px] md:left-0 opacity-5 md:opacity-20 rotate-12 group-hover:scale-110 group-hover:-rotate-6 transition-all duration-1000 pointer-events-none">
-            <Plane size={400} className="md:w-[600px] md:h-[600px]" />
-          </div>
-          <div className="absolute top-1/2 -translate-y-1/2 right-[-100px] md:right-0 opacity-5 md:opacity-20 -rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-1000 pointer-events-none">
-            <Plane size={400} className="rotate-180 md:w-[600px] md:h-[600px]" />
-          </div>
-          
-          <div className="absolute inset-0 bg-gradient-to-tr from-rose-800/60 via-transparent to-rose-400/20" />
-        </section>
+        <PanelSection 
+          title={settings.announcementTitle}
+          text={settings.announcementText}
+          color={settings.announcementColor}
+          iconUrl={settings.announcementIconUrl}
+          pdfs={pdfList.filter(p => p.isEidPackage)}
+          onView={onView}
+        />
       )}
+
+      {/* Dynamic Panels */}
+      {settings?.panels?.filter(p => p.isActive).map(panel => (
+        <PanelSection 
+          key={panel.id}
+          title={panel.title}
+          text={panel.text}
+          color={panel.color}
+          iconUrl={panel.iconUrl}
+          pdfs={pdfList.filter(p => p.panelTag === panel.tag)}
+          onView={onView}
+        />
+      ))}
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 md:px-10 py-12 md:py-24">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 mb-8 md:mb-20 border-b border-brand-border pb-10 md:pb-12 text-right md:text-right">
            <div>
               <h3 className="text-2xl md:text-4xl font-sans font-bold tracking-tighter text-brand-text uppercase">پاکێجەکان</h3>
-              <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-widest uppercase mt-2 md:mt-3">هەموو گەشتە بڵاوکراوەکان</p>
+              <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-normal uppercase mt-2 md:mt-3">هەموو گەشتە بڵاوکراوەکان</p>
            </div>
 
            <div className="flex items-center justify-between md:justify-end gap-4 md:gap-6">
@@ -267,7 +315,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                 />
                 <div className="flex flex-col">
                   <span className="font-sans font-bold text-sm tracking-tight text-brand-text uppercase">کۆمپانیا کۆچ تراڤڵ</span>
-                  <span className="text-[10px] font-sans font-bold text-brand-accent tracking-[0.2em] uppercase">لۆجستی نایاب</span>
+                  <span className="text-[10px] font-sans font-bold text-brand-accent tracking-normal uppercase">لۆجستی نایاب</span>
                 </div>
               </div>
               <p className="text-[10px] font-sans font-bold text-brand-muted opacity-40 uppercase tracking-widest">ئۆپەراسیۆنە جیهانییەکانی گەشت © ٢٠٢٦</p>

@@ -70,12 +70,12 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
               {title}
             </h2>
             {numPages && !isExternal && (
-              <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-widest font-bold">
+              <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-normal font-bold">
                 پەڕە {numPages}
               </span>
             )}
             {isExternal && (
-               <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-widest font-bold">بەستەری دەرەکی (External Link)</span>
+               <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-normal font-bold">بەستەری دەرەکی (External Link)</span>
             )}
           </div>
         </div>
@@ -151,7 +151,7 @@ export default function PDFViewer({ url, title, onClose }: PDFViewerProps) {
                           <div className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
                       </div>
                     </div>
-                    <span className="text-[10px] font-sans uppercase tracking-[0.4em] opacity-30 font-bold">وەرگرتنەوەی ئەرشیف</span>
+                    <span className="text-[10px] font-sans uppercase tracking-normal opacity-30 font-bold">وەرگرتنەوەی ئەرشیف</span>
                   </div>
                 }
               >

@@ -17,10 +17,12 @@ import {
   Database,
   Plane,
   Link as LinkIcon,
-  Check
+  Check,
+  Settings as SettingsIcon,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PDFMetadata, AppSettings } from '../types';
+import { PDFMetadata, AppSettings, Panel } from '../types';
 import { packageService } from '../lib/packageService';
 
 interface AdminPortalProps {
@@ -39,6 +41,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   const [uploadTitle, setUploadTitle] = useState('');
   const [pdfExternalUrl, setPdfExternalUrl] = useState('');
   const [isEidPackage, setIsEidPackage] = useState(false);
+  const [selectedPanelTag, setSelectedPanelTag] = useState<string>('');
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
@@ -48,12 +51,18 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   const [localSettings, setLocalSettings] = useState<AppSettings>(settings || {
     showAnnouncement: false,
     announcementText: 'پاکێجی تایبەتی جەژن ئێستا بەردەستە!',
-    announcementTitle: 'ئۆفەری تایبەتی جەژن'
+    announcementTitle: 'ئۆفەری تایبەتی جەژن',
+    announcementColor: '#e11d48', // rose-600 default
+    announcementIconUrl: '',
+    panels: []
   });
 
   useEffect(() => {
     if (settings) {
-      setLocalSettings(settings);
+      setLocalSettings({
+        ...settings,
+        panels: settings.panels || []
+      });
     }
   }, [settings]);
 
@@ -61,12 +70,16 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     setUploadTitle('');
     setPdfExternalUrl('');
     setIsEidPackage(false);
+    setSelectedPanelTag('');
     setShowUploadModal(true);
   };
 
   const handleOpenSettings = () => {
     if (settings) {
-      setLocalSettings(settings);
+      setLocalSettings({
+        ...settings,
+        panels: settings.panels || []
+      });
     }
     setShowSettingsModal(true);
   };
@@ -83,6 +96,35 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     } finally {
       setIsSavingSettings(false);
     }
+  };
+
+  const addPanel = () => {
+    const newPanel: Panel = {
+      id: Math.random().toString(36).substring(7),
+      title: 'بەشی نوێ',
+      text: 'دەقی پانێڵ لێرە بنووسە',
+      color: '#e11d48',
+      isActive: true,
+      tag: 'panel_' + Math.random().toString(36).substring(7)
+    };
+    setLocalSettings(prev => ({
+      ...prev,
+      panels: [...(prev.panels || []), newPanel]
+    }));
+  };
+
+  const updatePanel = (id: string, updates: Partial<Panel>) => {
+    setLocalSettings(prev => ({
+      ...prev,
+      panels: (prev.panels || []).map(p => p.id === id ? { ...p, ...updates } : p)
+    }));
+  };
+
+  const removePanel = (id: string) => {
+    setLocalSettings(prev => ({
+      ...prev,
+      panels: (prev.panels || []).filter(p => p.id !== id)
+    }));
   };
 
   const handleCopyLink = (id: string) => {
@@ -115,7 +157,8 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         uploadDate: Date.now(),
         size: 0,
         authorId: 'admin',
-        isEidPackage: isEidPackage
+        isEidPackage: isEidPackage,
+        panelTag: selectedPanelTag || undefined
       };
 
       await packageService.addPackage(newPdf);
@@ -161,7 +204,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-brand-surface flex items-center justify-center border border-brand-border">
                <UserIcon size={14} className="text-brand-accent sm:w-4 sm:h-4 md:w-4 md:h-4" />
             </div>
-            <span className="font-bold text-xs md:text-sm opacity-80 uppercase tracking-widest font-sans truncate max-w-[80px] sm:max-w-none">بەڕێوەبەر</span>
+            <span className="font-bold text-xs md:text-sm opacity-80 uppercase tracking-normal font-sans truncate max-w-[80px] sm:max-w-none">بەڕێوەبەر</span>
           </div>
         </div>
       </nav>
@@ -170,7 +213,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         {/* Sidebar Navigation */}
         <aside className="w-20 md:w-72 border-l border-brand-border bg-brand-surface p-4 md:p-8 flex flex-col gap-6 md:gap-10 shrink-0">
           <div>
-            <p className="hidden md:block text-xs uppercase tracking-[0.2em] text-brand-muted mb-6 font-sans font-bold">بەڕێوەبردن</p>
+            <p className="hidden md:block text-xs uppercase tracking-normal text-brand-muted mb-6 font-sans font-bold">بەڕێوەبردن</p>
             <ul className="space-y-3">
               <li className="bg-white border border-brand-border px-3 py-3 md:px-5 md:py-3.5 rounded-xl text-brand-accent flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest shadow-sm">
                 <Database size={20} className="md:w-5 md:h-5" />
@@ -178,10 +221,10 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               </li>
               <li 
                 onClick={handleOpenSettings}
-                className="px-3 py-3 md:px-5 md:py-3.5 rounded-xl hover:bg-white/50 cursor-pointer flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest transition-all"
+                className="px-3 py-3 md:px-5 md:py-3.5 rounded-xl hover:bg-white/50 cursor-pointer flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-normal transition-all"
               >
                 <Plus size={20} className="md:w-5 md:h-5 text-brand-accent" />
-                <span className="hidden md:block">ڕێکخستنی جەژن</span>
+                <span className="hidden md:block">پانێڵەکان</span>
               </li>
               <li className="px-3 py-3 md:px-5 md:py-3 opacity-40 hover:opacity-80 cursor-not-allowed flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest">
                 <Lock size={20} className="md:w-5 md:h-5" />
@@ -255,8 +298,14 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     <h3 className="font-bold truncate text-xl text-brand-text mb-3 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
                     
                     {pdf.isEidPackage && (
-                      <div className="mb-4 px-3 py-1 bg-rose-100 text-rose-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-rose-200">
-                        پاکێجی جەژن
+                      <div className="mb-4 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-normal border"
+                        style={{ 
+                          backgroundColor: `${settings?.announcementColor}15` || '#ffe4e6', 
+                          color: settings?.announcementColor || '#e11d48',
+                          borderColor: `${settings?.announcementColor}30` || '#fecdd3'
+                        }}
+                      >
+                        {settings?.announcementTitle || 'پاکێجی تایبەت'}
                       </div>
                     )}
                     
@@ -297,7 +346,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
 
       {/* Recent Activity Footer Log */}
       <div className="mt-12 border-t border-brand-border pt-8 pb-6">
-        <h4 className="text-[10px] uppercase tracking-widest text-brand-muted opacity-30 mb-4 font-sans font-bold text-right">تۆماری چالاکییەکان</h4>
+        <h4 className="text-[10px] uppercase tracking-normal text-brand-muted opacity-30 mb-4 font-sans font-bold text-right">تۆماری چالاکییەکان</h4>
         <div className="space-y-4">
           <div className="flex justify-between text-[11px] font-bold items-center">
             <div className="flex items-center gap-3">
@@ -345,13 +394,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 </div>
                 <div>
                   <h2 className="text-lg md:text-2xl font-sans text-brand-text font-black uppercase tracking-tight">زانیاریی پاکێج</h2>
-                  <p className="text-[9px] md:text-xs uppercase tracking-widest opacity-40 font-sans font-bold">خشتەی میتاداتای دیاری بکە</p>
+                  <p className="text-[9px] md:text-xs uppercase tracking-normal opacity-40 font-sans font-bold">خشتەی میتاداتای دیاری بکە</p>
                 </div>
               </div>
 
                 <div className="space-y-5 md:space-y-8">
                   <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">ناونیشانی پاکێج (ناوی گەشت)</label>
+                    <label className="text-[10px] md:text-xs font-sans opacity-50 uppercase tracking-normal mr-1 font-bold">ناونیشانی پاکێج (ناوی گەشت)</label>
                     <input 
                       type="text" 
                       value={uploadTitle}
@@ -363,7 +412,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-sans opacity-50 uppercase tracking-widest mr-1 font-bold">لینکی PDF (Google Drive یان بەستەری تر)</label>
+                    <label className="text-[10px] md:text-xs font-sans opacity-50 uppercase tracking-normal mr-1 font-bold">لینکی PDF (Google Drive یان بەستەری تر)</label>
                     <div className="relative">
                       <LinkIcon size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-accent opacity-50" />
                       <input 
@@ -381,7 +430,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                   <div className="flex items-center justify-between p-4 bg-brand-bg rounded-xl border border-brand-border">
                     <div className="flex flex-col">
                       <span className="text-sm font-bold text-brand-text">پاکێجی تایبەتی جەژن</span>
-                      <span className="text-[10px] text-brand-muted uppercase font-bold tracking-widest">پیشاندان لە پانێڵی جەژن</span>
+                      <span className="text-[10px] text-brand-muted uppercase font-bold tracking-normal">پیشاندان لە پانێڵی جەژن</span>
                     </div>
                     <button 
                       onClick={() => setIsEidPackage(!isEidPackage)}
@@ -390,6 +439,22 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                       <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isEidPackage ? 'left-1' : 'left-7'}`} />
                     </button>
                   </div>
+
+                  {localSettings.panels && localSettings.panels.length > 0 && (
+                    <div className="space-y-2">
+                      <label className="text-[10px] md:text-xs font-sans opacity-50 uppercase tracking-normal mr-1 font-bold">بەستنەوە بە پانێڵێکی تایبەت</label>
+                      <select 
+                        value={selectedPanelTag}
+                        onChange={(e) => setSelectedPanelTag(e.target.value)}
+                        className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text shadow-inner"
+                      >
+                        <option value="">هیچ (بەشە گشتییەکە)</option>
+                        {localSettings.panels.map(panel => (
+                          <option key={panel.id} value={panel.tag}>{panel.title}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 md:gap-4 pt-4 md:pt-6">
@@ -406,7 +471,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                          </div>
                        </div>
                        <div className="text-center space-y-2">
-                         <span className="text-sm font-bold uppercase tracking-widest text-brand-accent block animate-pulse">خەریکی بارکردنی فایلەکەین...</span>
+                         <span className="text-sm font-bold uppercase tracking-normal text-brand-accent block animate-pulse">خەریکی بارکردنی فایلەکەین...</span>
                          <p className="text-[10px] opacity-40 font-bold uppercase tracking-tight">تکایە لاپەڕەکە دامەخە تا پڕۆسەکە تەواو دەبێت</p>
                        </div>
                      </div>
@@ -414,13 +479,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                      <>
                        <button 
                         onClick={() => setShowUploadModal(false)}
-                        className="flex-1 px-6 py-4 md:px-8 md:py-5 rounded-xl text-xs font-bold uppercase tracking-widest border border-white/10 hover:bg-white/5 transition-all order-2 sm:order-1"
+                        className="flex-1 px-6 py-4 md:px-8 md:py-5 rounded-xl text-xs font-bold uppercase tracking-normal border border-white/10 hover:bg-white/5 transition-all order-2 sm:order-1"
                       >
                         پاشگەزبوونەوە
                       </button>
                       <button 
                         onClick={confirmUpload}
-                        className="flex-2 px-6 py-4 md:px-8 md:py-5 bg-brand-accent hover:bg-brand-accent-hover text-white rounded-xl font-bold text-xs uppercase tracking-widest shadow-xl shadow-amber-900/30 transition-all active:scale-95 order-1 sm:order-2"
+                        className="flex-2 px-6 py-4 md:px-8 md:py-5 bg-brand-accent hover:bg-brand-accent-hover text-white rounded-xl font-bold text-xs uppercase tracking-normal shadow-xl shadow-amber-900/30 transition-all active:scale-95 order-1 sm:order-2"
                       >
                         تەواوکردنی بارکردن
                       </button>
@@ -460,13 +525,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               <div className="flex gap-3">
                 <button 
                   onClick={() => setShowDeleteModal(null)}
-                  className="flex-1 px-6 py-4 rounded-xl text-[10px] font-bold uppercase tracking-widest border border-brand-border text-brand-muted hover:bg-brand-surface transition-all"
+                  className="flex-1 px-6 py-4 rounded-xl text-[10px] font-bold uppercase tracking-normal border border-brand-border text-brand-muted hover:bg-brand-surface transition-all"
                 >
                   پاشگەزبوونەوە
                 </button>
                 <button 
                   onClick={confirmDelete}
-                  className="flex-1 px-6 py-4 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-red-900/20 transition-all active:scale-95"
+                  className="flex-1 px-6 py-4 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-[10px] uppercase tracking-normal shadow-lg shadow-red-900/20 transition-all active:scale-95"
                 >
                   سڕینەوەی پاکێج
                 </button>
@@ -491,45 +556,170 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-2xl p-8 w-full max-w-md relative z-10 shadow-2xl"
+              className="bg-white rounded-2xl p-8 w-full max-w-2xl relative z-10 shadow-2xl"
               dir="rtl"
             >
-              <h2 className="text-2xl font-black text-brand-text mb-6">ڕێکخستنی پاکێجی جەژن</h2>
+              <div className="flex items-center justify-between mb-8">
+                <h2 className="text-2xl font-black text-brand-text">ڕێکخستنی پانێڵەکان</h2>
+                <button 
+                  onClick={addPanel}
+                  className="flex items-center gap-2 px-4 py-2 bg-brand-accent text-white rounded-lg text-xs font-bold uppercase shadow-md active:scale-95 transition-all"
+                >
+                  <Plus size={16} />
+                  <span>زیادکردنی پانێڵ</span>
+                </button>
+              </div>
               
-              <div className="space-y-6">
-                <div className="flex items-center justify-between p-4 bg-brand-surface rounded-xl border border-brand-border">
-                  <div className="flex flex-col">
-                    <span className="text-sm font-bold text-brand-text">چالاککردنی پانێڵ</span>
-                    <span className="text-[10px] text-brand-muted uppercase font-bold tracking-widest">پیشاندانی پانێڵی سووری جەژن</span>
+              <div className="space-y-6 overflow-y-auto max-h-[65vh] pl-2 h-full">
+                {/* Global Exclusive Panel (Original) */}
+                <div className="p-6 bg-brand-surface rounded-2xl border border-brand-border space-y-4">
+                  <div className="flex items-center justify-between border-b border-brand-border pb-4">
+                     <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center text-rose-600">
+                          <SettingsIcon size={16} />
+                        </div>
+                        <h3 className="font-bold text-brand-text">پانێڵی جەژنی بنەڕەتی</h3>
+                     </div>
+                     <button 
+                      onClick={() => setLocalSettings(prev => ({ ...prev, showAnnouncement: !prev.showAnnouncement }))}
+                      className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.showAnnouncement ? 'bg-brand-accent' : 'bg-brand-border'}`}
+                    >
+                      <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${localSettings.showAnnouncement ? 'left-1' : 'left-7'}`} />
+                    </button>
                   </div>
-                  <button 
-                    onClick={() => setLocalSettings(prev => ({ ...prev, showAnnouncement: !prev.showAnnouncement }))}
-                    className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.showAnnouncement ? 'bg-brand-accent' : 'bg-brand-border'}`}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">ناوی بەش</label>
+                      <input 
+                        type="text"
+                        value={localSettings.announcementTitle}
+                        onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementTitle: e.target.value }))}
+                        className="w-full bg-white border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">ڕەنگ</label>
+                       <div className="flex gap-2">
+                          <input 
+                            type="color"
+                            value={localSettings.announcementColor || '#e11d48'}
+                            onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementColor: e.target.value }))}
+                            className="w-10 h-10 rounded border border-brand-border bg-transparent p-0 cursor-pointer"
+                          />
+                          <input 
+                            type="text"
+                            value={localSettings.announcementColor || '#e11d48'}
+                            onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementColor: e.target.value }))}
+                            className="flex-1 bg-white border border-brand-border rounded-lg px-3 py-2 text-xs font-mono font-bold focus:border-brand-accent outline-none"
+                          />
+                       </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">دەقی پانێڵ</label>
+                    <textarea 
+                      value={localSettings.announcementText}
+                      onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementText: e.target.value }))}
+                      className="w-full bg-white border border-brand-border rounded-lg px-4 py-2 text-sm font-bold focus:border-brand-accent outline-none h-16 resize-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Additional Panels */}
+                {localSettings.panels?.map((panel) => (
+                  <motion.div 
+                    key={panel.id}
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-6 bg-white rounded-2xl border border-brand-border space-y-4 shadow-sm relative group/panel"
                   >
-                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${localSettings.showAnnouncement ? 'left-1' : 'left-7'}`} />
-                  </button>
-                </div>
+                    <button 
+                      onClick={() => removePanel(panel.id)}
+                      className="absolute left-4 top-4 p-2 text-brand-muted hover:text-red-600 opacity-0 group-hover/panel:opacity-100 transition-all"
+                    >
+                      <Trash2 size={16} />
+                    </button>
 
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-brand-muted uppercase tracking-widest mr-1">ناونیشانی پانێڵ</label>
-                  <input 
-                    type="text"
-                    value={localSettings.announcementTitle}
-                    onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementTitle: e.target.value }))}
-                    className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-3 text-sm font-bold focus:border-brand-accent outline-none"
-                  />
-                </div>
+                    <div className="flex items-center justify-between border-b border-brand-border pb-4">
+                       <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: panel.color }}>
+                            <SettingsIcon size={16} />
+                          </div>
+                          <div className="flex flex-col">
+                            <h3 className="font-bold text-brand-text leading-none">{panel.title}</h3>
+                            <span className="text-[9px] text-brand-muted uppercase font-bold mt-1">Tag: {panel.tag}</span>
+                          </div>
+                       </div>
+                       <button 
+                        onClick={() => updatePanel(panel.id, { isActive: !panel.isActive })}
+                        className={`w-12 h-6 rounded-full transition-colors relative ${panel.isActive ? 'bg-brand-accent' : 'bg-brand-border'}`}
+                      >
+                        <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${panel.isActive ? 'left-1' : 'left-7'}`} />
+                      </button>
+                    </div>
 
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-brand-muted uppercase tracking-widest mr-1">دەقی پانێڵ</label>
-                  <textarea 
-                    value={localSettings.announcementText}
-                    onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementText: e.target.value }))}
-                    className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-3 text-sm font-bold focus:border-brand-accent outline-none h-24 resize-none"
-                  />
-                </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">ناوی پانێڵ</label>
+                        <input 
+                          type="text"
+                          value={panel.title}
+                          onChange={(e) => updatePanel(panel.id, { title: e.target.value })}
+                          className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                         <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">ڕەنگ</label>
+                         <div className="flex gap-2">
+                            <input 
+                              type="color"
+                              value={panel.color}
+                              onChange={(e) => updatePanel(panel.id, { color: e.target.value })}
+                              className="w-10 h-10 rounded border border-brand-border bg-transparent p-0 cursor-pointer"
+                            />
+                            <input 
+                              type="text"
+                              value={panel.color}
+                              onChange={(e) => updatePanel(panel.id, { color: e.target.value })}
+                              className="flex-1 bg-brand-surface border border-brand-border rounded-lg px-3 py-2 text-xs font-mono font-bold focus:border-brand-accent outline-none"
+                            />
+                         </div>
+                      </div>
+                    </div>
 
-                <div className="flex gap-4 pt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">لینکی ئایکۆن</label>
+                        <input 
+                          type="url"
+                          placeholder="https://..."
+                          value={panel.iconUrl || ''}
+                          onChange={(e) => updatePanel(panel.id, { iconUrl: e.target.value })}
+                          className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">دەقی پانێڵ</label>
+                        <input 
+                          type="text"
+                          value={panel.text}
+                          onChange={(e) => updatePanel(panel.id, { text: e.target.value })}
+                          className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
+                        />
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+
+                {(!localSettings.panels || localSettings.panels.length === 0) && (
+                  <div className="py-8 text-center border-2 border-dashed border-brand-border rounded-2xl opacity-40">
+                    <p className="text-xs font-bold uppercase tracking-widest">هیچ پانێڵێکی تر زیاد نەکراوە</p>
+                  </div>
+                )}
+
+                <div className="flex gap-4 pt-4 pb-4">
                   <button 
                     onClick={() => setShowSettingsModal(false)}
                     className="flex-1 px-6 py-4 rounded-xl text-xs font-bold uppercase border border-brand-border hover:bg-brand-surface transition-all"
@@ -539,9 +729,9 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                   <button 
                     onClick={handleSaveSettings}
                     disabled={isSavingSettings}
-                    className="flex-1 px-6 py-4 bg-brand-accent text-white rounded-xl font-bold text-xs uppercase shadow-lg shadow-amber-900/20 disabled:opacity-50"
+                    className="flex-2 px-6 py-4 bg-brand-accent text-white rounded-xl font-bold text-xs uppercase shadow-lg shadow-amber-900/20 disabled:opacity-50"
                   >
-                    {isSavingSettings ? 'خەریکی پاشەکەوتە...' : 'پاشەکەوتکردن'}
+                    {isSavingSettings ? 'خەریکی پاشەکەوتە...' : 'پاشەکەوتکردنی هەموو ڕێکخستنەکان'}
                   </button>
                 </div>
               </div>

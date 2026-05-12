@@ -12,7 +12,8 @@
         "uploadDate": { "type": "number" },
         "size": { "type": "number" },
         "authorId": { "type": "string" },
-        "isEidPackage": { "type": "boolean" }
+        "isEidPackage": { "type": "boolean" },
+        "panelTag": { "type": "string", "description": "Tag to associate with a specific UI panel" }
       },
       "required": ["id", "title", "url", "uploadDate", "authorId"]
     },
@@ -23,7 +24,22 @@
       "properties": {
         "showAnnouncement": { "type": "boolean" },
         "announcementText": { "type": "string" },
-        "announcementTitle": { "type": "string" }
+        "announcementTitle": { "type": "string" },
+        "panels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "text": { "type": "string" },
+              "color": { "type": "string" },
+              "iconUrl": { "type": "string" },
+              "isActive": { "type": "boolean" },
+              "tag": { "type": "string" }
+            }
+          }
+        }
       }
     }
   },
