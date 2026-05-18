@@ -155,11 +155,17 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         title: uploadTitle.trim(),
         url: pdfExternalUrl.trim(),
         uploadDate: Date.now(),
-        size: 0,
         authorId: 'admin',
         isEidPackage: isEidPackage,
-        panelTag: selectedPanelTag || undefined
       };
+
+      // Only add optional fields if they have values to avoid Firestore 'undefined' errors
+      if (selectedPanelTag) {
+        newPdf.panelTag = selectedPanelTag;
+      }
+      
+      // Keep size as 0 or valid number
+      newPdf.size = 0;
 
       await packageService.addPackage(newPdf);
 
