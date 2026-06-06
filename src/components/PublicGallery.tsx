@@ -87,11 +87,32 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
                   <FileText size={40} className="text-white" />
                 </div>
                 
-                <h3 className="font-bold text-xl md:text-2xl mb-4 md:mb-8 line-clamp-2 min-h-[4rem] flex items-center drop-shadow-md">{pdf.title}</h3>
+                <h3 className="font-bold text-xl md:text-2xl mb-3 line-clamp-2 min-h-[4rem] flex items-center drop-shadow-md">{pdf.title}</h3>
                 
+                {/* Beautiful Price Indicator Badge */}
+                <div className="mb-6 flex flex-col items-center justify-center">
+                  {pdf.adultPrice ? (
+                    <div className="px-4 py-2 bg-white/20 text-white rounded-full border border-white/20 flex items-center justify-center gap-2 text-xs font-bold shadow-lg backdrop-blur-md">
+                      <span className="opacity-80">گەورە:</span>
+                      <span className="font-mono text-amber-300 font-extrabold tracking-tight">{pdf.adultPrice}{pdf.currency || '$'}</span>
+                      {pdf.childPrice !== undefined && pdf.childPrice !== null && (
+                        <>
+                          <span className="text-white/30">|</span>
+                          <span className="opacity-80">منداڵ:</span>
+                          <span className="font-mono text-amber-300 font-extrabold tracking-tight">{pdf.childPrice}{pdf.currency || '$'}</span>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="px-3 py-1 bg-white/10 text-white/70 rounded-full border border-white/15 text-[10px] font-medium backdrop-blur-md">
+                      بەهای نرخ لە فایلی گەشتدایە
+                    </div>
+                  )}
+                </div>
+
                 <button 
                   onClick={() => onView(pdf)}
-                  className="w-full py-4 bg-white rounded-xl font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl hover:bg-white/90 transition-all active:scale-95 group-hover/card:bg-white"
+                  className="w-full py-4 bg-white rounded-xl font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl hover:bg-white/90 transition-all active:scale-95 group-hover/card:bg-white mt-auto"
                   style={{ color: color || '#e11d48' }}
                 >
                   ببینە
@@ -246,19 +267,42 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                   transition={{ delay: idx * 0.05 }}
                   className="group"
                 >
-                  <div className="bg-brand-bg border border-brand-border rounded-xl p-6 hover:border-brand-accent/40 transition-all cursor-default relative overflow-hidden flex flex-col h-full shadow-lg hover:shadow-brand-accent/5 aspect-[4/3] items-center justify-center text-center">
+                  <div className="bg-brand-bg border border-brand-border rounded-2xl p-6 hover:border-brand-accent/40 transition-all cursor-default relative overflow-hidden flex flex-col h-full shadow-lg hover:shadow-brand-accent/5 min-h-[280px] items-center text-center">
                     <div className="mb-4 p-4 bg-brand-surface rounded-full group-hover:bg-brand-accent/10 transition-colors">
-                      <FileText size={32} className="text-brand-accent opacity-40 group-hover:opacity-100 transition-all" />
+                      <FileText size={32} className="text-brand-accent opacity-40 group-hover:opacity-100 transition-colors" />
                     </div>
-                    <h3 className="font-bold text-lg md:text-xl text-brand-text truncate w-full mb-6" title={pdf.title}>{pdf.title}</h3>
+                    <h3 className="font-bold text-base md:text-lg text-brand-text line-clamp-2 w-full mb-3 min-h-[2.5rem]" title={pdf.title}>{pdf.title}</h3>
                     
-                    <button 
-                      onClick={() => onView(pdf)}
-                      className="inline-flex items-center gap-2 px-6 py-2 bg-brand-surface group-hover:bg-brand-accent group-hover:text-white border border-brand-border rounded-lg text-xs font-bold uppercase tracking-widest transition-all"
-                    >
-                      <Eye size={16} />
-                      ببینە
-                    </button>
+                    {/* Beautiful Price Indicator Badge */}
+                    <div className="mb-5 flex flex-col items-center justify-center">
+                      {pdf.adultPrice ? (
+                        <div className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-100 flex items-center gap-1 text-xs font-semibold shadow-sm scale-90 sm:scale-100">
+                          <span className="opacity-75">گەورە:</span>
+                          <span className="font-mono text-emerald-600 font-extrabold tracking-tight">{pdf.adultPrice}{pdf.currency || '$'}</span>
+                          {pdf.childPrice !== undefined && pdf.childPrice !== null && (
+                            <>
+                              <span className="text-emerald-300">|</span>
+                              <span className="opacity-75">منداڵ:</span>
+                              <span className="font-mono text-emerald-600 font-extrabold tracking-tight">{pdf.childPrice}{pdf.currency || '$'}</span>
+                            </>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-full border border-amber-100 text-[10px] font-medium">
+                          بەهای نرخ لە فایلی گەشتدایە
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-auto w-full">
+                      <button 
+                        onClick={() => onView(pdf)}
+                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-surface group-hover:bg-brand-accent group-hover:text-white border border-brand-border rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer hover:shadow-md"
+                      >
+                        <Eye size={16} />
+                        ببینە
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               ))}
@@ -269,23 +313,34 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                  <motion.div 
                     key={pdf.id}
                     layout
-                    className="w-full bg-brand-surface p-7 rounded-2xl border border-brand-border hover:border-brand-accent/30 transition-all group flex items-center justify-between"
+                    className="w-full bg-brand-surface p-6 rounded-2xl border border-brand-border hover:border-brand-accent/30 transition-all group flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                   >
-                    <div className="flex items-center gap-8">
-                       <div className="w-16 h-16 rounded-xl bg-brand-bg flex items-center justify-center overflow-hidden border border-brand-border">
+                    <div className="flex items-center gap-6">
+                       <div className="w-14 h-14 rounded-xl bg-brand-bg flex items-center justify-center overflow-hidden border border-brand-border shrink-0">
                          <FileText size={24} className="opacity-20 group-hover:text-brand-accent group-hover:opacity-100 transition-all" />
                        </div>
-                       <div className="flex flex-col">
-                          <span className="text-xl font-bold text-slate-200">{pdf.title}</span>
-                          <span className="text-xs font-sans font-bold opacity-20 group-hover:opacity-40 uppercase tracking-widest">پاکێجی گەشت</span>
+                       <div className="flex flex-col text-right">
+                          <span className="text-lg font-bold text-slate-200 group-hover:text-brand-accent transition-colors leading-normal">{pdf.title}</span>
+                          <div className="flex flex-wrap items-center gap-3 mt-1.5">
+                            <span className="text-[10px] font-sans font-bold opacity-30 uppercase tracking-widest">پاکێجی گەشت</span>
+                            {pdf.adultPrice ? (
+                              <span className="text-[11px] font-medium text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/30 font-mono">
+                                گەورە: {pdf.adultPrice}{pdf.currency || '$'} {pdf.childPrice !== undefined && pdf.childPrice !== null ? `| منداڵ: ${pdf.childPrice}${pdf.currency || '$'}` : ''}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-medium text-amber-400 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-800/30">
+                                بەهای نرخ لە فایلی گەشتدایە
+                              </span>
+                            )}
+                          </div>
                        </div>
                     </div>
-                    <div className="flex items-center gap-10">
+                    <div className="flex items-center justify-end w-full sm:w-auto pr-2 sm:pr-0">
                        <button 
                         onClick={() => onView(pdf)}
-                        className="p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-brand-accent hover:text-white transition-all text-brand-accent shadow-sm"
+                        className="p-3.5 rounded-xl bg-white/5 border border-white/5 hover:bg-brand-accent hover:text-white transition-all text-brand-accent shadow-sm cursor-pointer"
                        >
-                        <ArrowUpRight size={20} className="rotate-270" />
+                        <ArrowUpRight size={18} className="rotate-270" />
                        </button>
                     </div>
                   </motion.div>

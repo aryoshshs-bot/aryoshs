@@ -13,6 +13,9 @@ export interface PDFMetadata {
   authorId: string;
   isEidPackage?: boolean;
   panelTag?: string; // Target panel tag
+  adultPrice?: number;
+  childPrice?: number;
+  currency?: string;
 }
 
 export interface User {

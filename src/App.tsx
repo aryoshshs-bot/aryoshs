@@ -38,6 +38,7 @@ function PackageRouter({ pdfs, isLoading }: { pdfs: PDFMetadata[], isLoading: bo
         url={pdf.url} 
         title={pdf.title} 
         onClose={() => navigate('/')} 
+        pdf={pdf}
       />
     </motion.div>
   );

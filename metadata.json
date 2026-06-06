@@ -2,5 +2,7 @@
   "name": "Coach Travel Portal",
   "description": "Secure document management and public itinerary explorer for Coach Travel Co.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
