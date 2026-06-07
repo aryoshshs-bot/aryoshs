@@ -45,9 +45,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   const [pdfExternalUrl, setPdfExternalUrl] = useState('');
   const [isEidPackage, setIsEidPackage] = useState(false);
   const [selectedPanelTag, setSelectedPanelTag] = useState<string>('');
-  const [uploadAdultPrice, setUploadAdultPrice] = useState('');
-  const [uploadChildPrice, setUploadChildPrice] = useState('');
-  const [uploadCurrency, setUploadCurrency] = useState('$');
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
@@ -59,9 +56,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   const [editExternalUrl, setEditExternalUrl] = useState('');
   const [editIsEidPackage, setEditIsEidPackage] = useState(false);
   const [editSelectedPanelTag, setEditSelectedPanelTag] = useState<string>('');
-  const [editAdultPrice, setEditAdultPrice] = useState('');
-  const [editChildPrice, setEditChildPrice] = useState('');
-  const [editCurrency, setEditCurrency] = useState('$');
   const [showEditModal, setShowEditModal] = useState(false);
 
   const handleEditClick = (pdf: PDFMetadata) => {
@@ -70,9 +64,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     setEditExternalUrl(pdf.url);
     setEditIsEidPackage(!!pdf.isEidPackage);
     setEditSelectedPanelTag(pdf.panelTag || '');
-    setEditAdultPrice(pdf.adultPrice !== undefined && pdf.adultPrice !== null ? String(pdf.adultPrice) : '');
-    setEditChildPrice(pdf.childPrice !== undefined && pdf.childPrice !== null ? String(pdf.childPrice) : '');
-    setEditCurrency(pdf.currency || '$');
     setShowEditModal(true);
   };
 
@@ -97,17 +88,8 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         url: editExternalUrl.trim(),
         isEidPackage: editIsEidPackage,
         panelTag: editSelectedPanelTag || undefined,
-        adultPrice: editAdultPrice.trim() ? Number(editAdultPrice) : undefined,
-        childPrice: editChildPrice.trim() ? Number(editChildPrice) : undefined,
-        currency: editCurrency,
       };
 
-      if (updatedPdf.adultPrice === undefined || isNaN(updatedPdf.adultPrice)) {
-        delete updatedPdf.adultPrice;
-      }
-      if (updatedPdf.childPrice === undefined || isNaN(updatedPdf.childPrice)) {
-        delete updatedPdf.childPrice;
-      }
       if (!updatedPdf.panelTag) {
         delete updatedPdf.panelTag;
       }
@@ -122,67 +104,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
       console.error('Edit process error:', err);
       alert(err.message || 'کرداری نوێکردنەوەکە سەرکەوتوو نەبوو.');
       setIsUploading(false);
-    }
-  };
-
-  // Gemini Automatic Price Extraction States & Handler
-  const [isExtracting, setIsExtracting] = useState(false);
-  const [extractionError, setExtractionError] = useState<string | null>(null);
-  const [extractionSuccess, setExtractionSuccess] = useState(false);
-
-  const handleAutoExtractPrices = async (urlToExtract: string) => {
-    if (!urlToExtract || !urlToExtract.trim().startsWith('http')) {
-      alert('تکایە سەرەتا لینکێکی فایلی PDF دروست بنووسە.');
-      return;
-    }
-    setIsExtracting(true);
-    setExtractionError(null);
-    setExtractionSuccess(false);
-
-    try {
-      const response = await fetch('/api/gemini/extract-prices-from-url', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: urlToExtract.trim(),
-          title: uploadTitle.trim() || 'گەشتی نوێ',
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'سیستەم نەیتوانی نرخەکان لەم لینکەوە بخوێنێتەوە، تکایە دڵنیابەرەوە لینکەکە گشتییە.');
-      }
-
-      const data = await response.json();
-      if (data.adultPrice !== undefined && data.adultPrice !== null) {
-        setUploadAdultPrice(String(data.adultPrice));
-        if (data.childPrice !== undefined && data.childPrice !== null) {
-          setUploadChildPrice(String(data.childPrice));
-        } else {
-          setUploadChildPrice('');
-        }
-        if (data.currency) {
-          // Normalise currency for consistent dropdown selections
-          if (data.currency.includes('$') || data.currency.toLowerCase().includes('usd')) {
-            setUploadCurrency('$');
-          } else if (data.currency.includes('د.ع') || data.currency.toLowerCase().includes('iqd') || data.currency.includes('دینار')) {
-            setUploadCurrency('د.ع');
-          } else {
-            setUploadCurrency(data.currency);
-          }
-        }
-        setExtractionSuccess(true);
-      } else {
-        throw new Error('هیچ نرخێک نەدۆزرایەوە لە ناو دەقی فایلی گەشتەکەدا.');
-      }
-    } catch (err: any) {
-      console.error('Extraction handler failed:', err);
-      setExtractionError(err.message || 'وەشاندنی ژیری دەستکرد بۆ شیکردنەوەی فایلەکە سەرکەوتوو نەبوو.');
-    } finally {
-      setIsExtracting(false);
     }
   };
 
@@ -210,9 +131,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     setPdfExternalUrl('');
     setIsEidPackage(false);
     setSelectedPanelTag('');
-    setUploadAdultPrice('');
-    setUploadChildPrice('');
-    setUploadCurrency('$');
     setShowUploadModal(true);
   };
 
@@ -290,46 +208,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     setIsUploading(true);
 
     try {
-      let finalAdultPrice = uploadAdultPrice.trim();
-      let finalChildPrice = uploadChildPrice.trim();
-      let finalCurrency = uploadCurrency.trim();
-
-      // If the admin did not input prices, automatically run Gemini PDF Reader first!
-      if (!finalAdultPrice) {
-        try {
-          const res = await fetch('/api/gemini/extract-prices-from-url', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              url: pdfExternalUrl.trim(),
-              title: uploadTitle.trim(),
-            }),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.adultPrice !== undefined && data.adultPrice !== null) {
-              finalAdultPrice = String(data.adultPrice);
-              if (data.childPrice !== undefined && data.childPrice !== null) {
-                finalChildPrice = String(data.childPrice);
-              }
-              if (data.currency) {
-                if (data.currency.includes('$') || data.currency.toLowerCase().includes('usd')) {
-                  finalCurrency = '$';
-                } else if (data.currency.includes('د.ع') || data.currency.toLowerCase().includes('iqd') || data.currency.includes('دینار')) {
-                  finalCurrency = 'د.ع';
-                } else {
-                  finalCurrency = data.currency;
-                }
-              }
-            }
-          }
-        } catch (autoErr) {
-          console.error('Failed to auto-extract prices during confirmUpload:', autoErr);
-        }
-      }
-
       const packageId = Math.random().toString(36).substring(7);
       
       const newPdf: PDFMetadata = {
@@ -345,22 +223,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
       if (selectedPanelTag) {
         newPdf.panelTag = selectedPanelTag;
       }
-
-      if (finalAdultPrice) {
-        const parsedAdult = Number(finalAdultPrice);
-        if (!isNaN(parsedAdult)) {
-          newPdf.adultPrice = parsedAdult;
-        }
-      }
-      if (finalChildPrice) {
-        const parsedChild = Number(finalChildPrice);
-        if (!isNaN(parsedChild)) {
-          newPdf.childPrice = parsedChild;
-        }
-      }
-      if (finalCurrency) {
-        newPdf.currency = finalCurrency;
-      }
       
       // Keep size as 0 or valid number
       newPdf.size = 0;
@@ -371,9 +233,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
       setShowUploadModal(false);
       setPdfExternalUrl('');
       setUploadTitle('');
-      setUploadAdultPrice('');
-      setUploadChildPrice('');
-      setUploadCurrency('$');
       onUpload();
     } catch (err: any) {
       console.error('Upload process error:', err);
@@ -502,32 +361,15 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                       <FileText size={40} className="text-brand-accent opacity-20 group-hover:opacity-85 transition-all" />
                     </div>
                     
-                    <h3 className="font-bold truncate text-lg text-brand-text mb-2 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
+                    <h3 className="font-bold truncate text-lg text-brand-text mb-4 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
                     
-                    {/* Render prices clearly in the admin list */}
-                    <div className="mb-3 w-full flex flex-col gap-1 items-center justify-center">
-                      {pdf.adultPrice ? (
-                        <div className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-100 flex items-center justify-center gap-1.5 text-xs font-bold leading-none">
-                          <span className="opacity-75">گەورە:</span>
-                          <span className="font-mono text-emerald-600 font-extrabold">{pdf.adultPrice}{pdf.currency || '$'}</span>
-                          {pdf.childPrice !== undefined && pdf.childPrice !== null && (
-                            <>
-                              <span className="text-emerald-200">|</span>
-                              <span className="opacity-75">منداڵ:</span>
-                              <span className="font-mono text-emerald-600 font-extrabold">{pdf.childPrice}{pdf.currency || '$'}</span>
-                            </>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-amber-600 px-2.5 py-1 bg-amber-50 rounded-full border border-amber-100 font-medium">⚠️ نرخ بە ئۆتۆماتیکی پاشەکەوت دەکرێت</span>
-                      )}
-                      
-                      {pdf.panelTag && (
-                        <span className="text-[9px] font-semibold text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded border border-sky-100 mt-1">
+                    {pdf.panelTag && (
+                      <div className="mb-3">
+                        <span className="text-[9px] font-semibold text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded border border-sky-100">
                           بەش: {pdf.panelTag}
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    )}
                     
                     {pdf.isEidPackage && (
                       <div className="mb-4 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-normal border"
@@ -660,52 +502,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                         value={pdfExternalUrl}
                         onChange={(e) => {
                           setPdfExternalUrl(e.target.value);
-                          setExtractionSuccess(false);
-                          setExtractionError(null);
                         }}
                         placeholder="https://drive.google.com/file/..."
                         className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-3 pl-10 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20 shadow-inner"
                       />
                     </div>
 
-                    {/* Gemini PDF Reader & Price Extractor Controls */}
-                    <div className="flex flex-col gap-2 pt-1 pb-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleAutoExtractPrices(pdfExternalUrl)}
-                          disabled={isExtracting || !pdfExternalUrl.trim().startsWith('http')}
-                          className="px-4 py-2 bg-emerald-600/90 hover:bg-emerald-600 disabled:bg-brand-border disabled:opacity-50 text-white rounded-xl text-[11px] font-bold flex items-center gap-2 cursor-pointer transition-all active:scale-95 shadow-md shadow-emerald-950/20"
-                        >
-                          {isExtracting ? (
-                            <>
-                              <Loader2 size={12} className="animate-spin text-emerald-100" />
-                              <span className="text-emerald-100 font-bold">خەریکی دۆزینەوەی نرخەکانین بە Gemini...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Sparkles size={12} className="text-amber-300 animate-pulse animate-duration-1000" />
-                              <span>خوێندنەوەی بەهای نرخەکان بە Gemini AI</span>
-                            </>
-                          )}
-                        </button>
-                        
-                        {extractionSuccess && (
-                          <span className="text-[11px] font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-3 py-1 rounded-lg flex items-center gap-1.5 animate-pulse">
-                            <Check size={12} />
-                            نرخەکان بە سەرکەوتوویی دۆزرانەوە!
-                          </span>
-                        )}
-                      </div>
-
-                      {extractionError && (
-                        <p className="text-[10px] text-rose-300 font-bold bg-rose-950/30 border border-rose-500/20 p-2.5 rounded-xl">
-                          ⚠️ {extractionError}
-                        </p>
-                      )}
-                    </div>
-
-                    <p className="text-[8px] md:text-[9px] opacity-30 font-bold uppercase leading-relaxed font-sans mr-1">دڵنیابەرەوە لینکەکە بۆ هەموان دەستکراوە بێت (Public).</p>
+                    <p className="text-[8px] md:text-[9px] opacity-30 font-bold uppercase leading-relaxed font-sans mr-1 pt-2">دڵنیابەرەوە لینکەکە بۆ هەموان دەستکراوە بێت (Public).</p>
                   </div>
 
                   <div className="flex items-center justify-between p-4 bg-brand-bg rounded-xl border border-brand-border">
@@ -719,43 +522,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     >
                       <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${isEidPackage ? 'left-1' : 'left-7'}`} />
                     </button>
-                  </div>
-
-                  {/* Pricing Fields */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-brand-surface/30 rounded-xl border border-brand-border">
-                    <div className="space-y-2">
-                      <label className="text-[10px] md:text-xs font-sans opacity-60 uppercase tracking-normal mr-1 font-bold">نرخ بۆ هەر گەورەیەک (Adult)</label>
-                      <input 
-                        type="number" 
-                        value={uploadAdultPrice}
-                        onChange={(e) => setUploadAdultPrice(e.target.value)}
-                        placeholder="نموونە: 250"
-                        className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <label className="text-[10px] md:text-xs font-sans opacity-60 uppercase tracking-normal mr-1 font-bold">نرخی منداڵ (Child)</label>
-                      <input 
-                        type="number" 
-                        value={uploadChildPrice}
-                        onChange={(e) => setUploadChildPrice(e.target.value)}
-                        placeholder="نموونە: 125"
-                        className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-[10px] md:text-xs font-sans opacity-60 uppercase tracking-normal mr-1 font-bold">جۆری دراو (Currency)</label>
-                      <select 
-                        value={uploadCurrency}
-                        onChange={(e) => setUploadCurrency(e.target.value)}
-                        className="w-full bg-brand-surface border border-brand-border rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text"
-                      >
-                        <option value="$">دۆلار ($)</option>
-                        <option value="د.ع">دینار (د.ع)</option>
-                      </select>
-                    </div>
                   </div>
 
                   {localSettings.panels && localSettings.panels.length > 0 && (
@@ -881,43 +647,6 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                   >
                     <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${editIsEidPackage ? 'left-1' : 'left-7'}`} />
                   </button>
-                </div>
-
-                {/* Pricing Fields */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-brand-surface/30 rounded-xl border border-brand-border">
-                  <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-sans opacity-60 uppercase tracking-normal mr-1 font-bold">نرخ بۆ گەورە (Adult)</label>
-                    <input 
-                      type="number" 
-                      value={editAdultPrice}
-                      onChange={(e) => setEditAdultPrice(e.target.value)}
-                      placeholder="نموونە: 250"
-                      className="w-full bg-brand-surface border border-brand-border rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20"
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-sans opacity-60 uppercase tracking-normal mr-1 font-bold">نرخ بۆ منداڵ (Child)</label>
-                    <input 
-                      type="number" 
-                      value={editChildPrice}
-                      onChange={(e) => setEditChildPrice(e.target.value)}
-                      placeholder="نموونە: 125"
-                      className="w-full bg-brand-surface border border-brand-border rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text placeholder:text-brand-muted/20"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-[10px] md:text-xs font-sans opacity-60 uppercase tracking-normal mr-1 font-bold">دراو (Currency)</label>
-                    <select 
-                      value={editCurrency}
-                      onChange={(e) => setEditCurrency(e.target.value)}
-                      className="w-full bg-brand-surface border border-brand-border rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:border-brand-accent transition-all text-brand-text font-sans"
-                    >
-                      <option value="$">دۆلار ($)</option>
-                      <option value="د.ع">دینار (د.ع)</option>
-                    </select>
-                  </div>
                 </div>
 
                 {localSettings.panels && localSettings.panels.length > 0 && (
