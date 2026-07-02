@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   FileText, 
   Eye, 
@@ -14,7 +14,9 @@ import {
   List as ListIcon,
   ChevronRight,
   Plane,
-  Plus
+  Plus,
+  Sparkles,
+  Info
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings } from '../types';
@@ -123,6 +125,48 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
 
 export default function PublicGallery({ pdfList, onView, onAdminClick, settings }: PublicGalleryProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [showCheapTripsModal, setShowCheapTripsModal] = useState(false);
+
+  useEffect(() => {
+    const checkHashAndQuery = () => {
+      const hash = decodeURIComponent(window.location.hash).toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      
+      const shouldOpen = 
+        hash === '#cheap-trips' || 
+        hash === '#cheap_trips' || 
+        hash === '#گەشتە-هەرزانەکان' ||
+        params.has('cheap-trips') ||
+        params.get('panel') === 'cheap-trips' ||
+        params.get('panel') === 'cheap_trips';
+
+      if (shouldOpen) {
+        setShowCheapTripsModal(true);
+      }
+    };
+
+    // Check on mount and listen to hash change
+    checkHashAndQuery();
+    window.addEventListener('hashchange', checkHashAndQuery);
+    return () => window.removeEventListener('hashchange', checkHashAndQuery);
+  }, []);
+
+  const handleOpenCheapTrips = () => {
+    setShowCheapTripsModal(true);
+    // Push the hash to the URL so that users can copy/share it as a custom link
+    if (window.location.hash !== '#cheap-trips') {
+      window.location.hash = 'cheap-trips';
+    }
+  };
+
+  const handleCloseCheapTripsModal = () => {
+    setShowCheapTripsModal(false);
+    const hash = decodeURIComponent(window.location.hash).toLowerCase();
+    if (hash === '#cheap-trips' || hash === '#cheap_trips' || hash === '#گەشتە-هەرزانەکان') {
+      // Clean up the hash from the URL without triggering a page scroll
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
@@ -161,10 +205,30 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.8 }}
-              className="font-sans font-bold text-4xl sm:text-6xl md:text-9xl text-brand-text mb-6 md:mb-20 text-center leading-tight tracking-tighter"
+              className="font-sans font-bold text-4xl sm:text-6xl md:text-9xl text-brand-text mb-6 md:mb-10 text-center leading-tight tracking-tighter"
             >
               پاکێجەکانی کۆچ
             </motion.h1>
+
+            {/* Beautiful Interactive Button for Cheap Trips Info */}
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 }}
+              className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10 md:mb-16 bg-brand-surface/40 border border-brand-border/60 px-6 py-4 rounded-2xl max-w-xl shadow-xl backdrop-blur-sm mx-auto"
+            >
+              <span className="text-xs sm:text-sm font-sans font-black text-brand-text/90 tracking-normal flex items-center gap-2">
+                <Sparkles size={16} className="text-brand-accent animate-pulse" />
+                وردەکاری گەشتە هەرزانەکان :
+              </span>
+              <button
+                onClick={handleOpenCheapTrips}
+                className="px-6 py-2.5 bg-gradient-to-r from-brand-accent to-amber-500 hover:from-brand-accent/90 hover:to-amber-500/90 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-md hover:shadow-brand-accent/25 active:scale-95 cursor-pointer flex items-center gap-1.5"
+              >
+                ببینە
+              </button>
+            </motion.div>
+
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -339,6 +403,73 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             </div>
          </div>
       </footer>
+
+      {/* Cheap Trips Modal Pop-up */}
+      <AnimatePresence>
+        {showCheapTripsModal && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+            dir="rtl"
+          >
+            <motion.div 
+              initial={{ scale: 0.95, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 20 }}
+              className="relative w-full max-w-2xl bg-brand-bg border border-brand-border rounded-3xl p-6 md:p-10 shadow-2xl overflow-y-auto max-h-[90vh] text-right"
+            >
+              {/* Header */}
+              <div className="flex justify-between items-center border-b border-brand-border pb-5 mb-6 text-right w-full">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-brand-accent/10 rounded-xl text-brand-accent">
+                    <Info size={22} className="animate-pulse" />
+                  </div>
+                  <h3 className="text-xl md:text-2xl font-sans font-bold text-brand-text">وردەکاری گەشتە هەرزانەکان</h3>
+                </div>
+                <button 
+                  onClick={handleCloseCheapTripsModal}
+                  className="p-2 bg-brand-surface border border-brand-border hover:bg-brand-accent hover:text-white rounded-full transition-all duration-300 cursor-pointer active:scale-90"
+                >
+                  <Plus size={18} className="rotate-45" />
+                </button>
+              </div>
+
+              {/* Body Content */}
+              <div className="space-y-6 text-brand-text/90 leading-relaxed text-sm md:text-base font-medium text-right">
+                <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5 mb-2">
+                  <p className="font-sans leading-loose text-amber-200">
+                    ئەو پاکێجانەی دانراون نرخەکانیان بەو شێوەیە نییە
+                  </p>
+                </div>
+
+                <div className="bg-brand-surface/50 border border-brand-border/60 rounded-2xl p-6 space-y-4">
+                  <p className="font-sans leading-loose">
+                    بۆ نموونە، پاکێجی لوبنان بە <span className="text-brand-accent font-bold font-mono">$۵۹۹</span> بێت؛ کاتێک لە فڕۆکەخانەی کەرکووکەوە دەفڕیت، پێش ڕۆژی سەفەرەکەت (بە چەند ڕۆژێک، بۆ نموونە ٣ بۆ ٤ ڕۆژ پێش گەشتەکەت) لە سلێمانی دەتوانیت بچیتە نووسینگەیەک کە دەکەوێتە ژێر هۆتێل پاڕێژ، ئەوانی تریشیان لە ژێر بینای (View Lounge)ن لە لای هۆتێل پاڵاس.
+                  </p>
+
+                  <div className="h-px bg-brand-border/40 w-full" />
+
+                  <p className="font-sans leading-loose">
+                    ئەو ٣٠ وەرەقەیەی (٣٠٠٠ دۆلار) کە دەیگۆڕیتەوە، بۆ نموونە لەوانەیە <span className="text-emerald-400 font-bold font-mono">$٤٠٠</span> بۆ <span className="text-emerald-400 font-bold font-mono">$٤٥٠</span> قازانج بکەیت لەو نێوەندەدا. ئێمە پارەی تەواوی پاکێجەکە وەردەگرین، بەڵام ئەو پارەیەی کە دەیگۆڕیتەوە و قازانجی لێ دەکەیت، وەک ئەوە وایە کە تەنها بڕە پارەیەکی زۆر کەم لەسەر پاکێجەکەت کەوتبێت، یان نیوەی زیاتری پارەکە لە قازانجەکەتدا بێتەوە.
+                  </p>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="mt-8 pt-5 border-t border-brand-border flex justify-end">
+                <button
+                  onClick={handleCloseCheapTripsModal}
+                  className="px-6 py-2.5 bg-brand-surface hover:bg-brand-accent hover:text-white border border-brand-border hover:border-brand-accent rounded-xl text-xs font-bold uppercase tracking-widest transition-all cursor-pointer"
+                >
+                  داخستن
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
