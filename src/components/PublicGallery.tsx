@@ -7,16 +7,17 @@ import React, { useState, useEffect } from 'react';
 import { 
   FileText, 
   Eye, 
-  Download, 
   ArrowUpRight,
-  Filter,
   Grid,
   List as ListIcon,
-  ChevronRight,
   Plane,
   Plus,
+  Search,
+  X,
   Sparkles,
-  Info
+  Calendar,
+  Layers,
+  ArrowLeftRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings } from '../types';
@@ -37,213 +38,286 @@ interface PanelSectionProps {
   onView: (pdf: PDFMetadata) => void;
 }
 
+// Highly polished, modern Showcase Panel with improved legibility
 const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl, pdfs, onView }) => {
+  const brandColor = color || '#D97706';
+
   return (
     <section 
-      className="text-white py-10 md:py-28 px-6 border-y relative overflow-hidden group transition-all duration-700"
+      className="relative py-12 md:py-24 px-6 md:px-12 overflow-hidden border-b transition-all duration-500"
       style={{ 
-        backgroundColor: color || '#e11d48',
-        borderColor: color ? `${color}33` : '#be123c'
+        background: `linear-gradient(145deg, ${brandColor}12, ${brandColor}05)`,
+        borderColor: `${brandColor}18`
       }}
     >
-      <div className="max-w-6xl mx-auto relative z-10">
-        <div className="flex flex-col items-center text-center mb-8 md:mb-24">
+      {/* Abstract Background Accents */}
+      <div className="absolute top-0 left-0 w-96 h-96 bg-brand-accent/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-brand-accent/5 rounded-full blur-3xl pointer-events-none" />
+
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="flex flex-col items-center text-center mb-10 md:mb-16">
           <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
-            className="bg-white/20 backdrop-blur-md px-6 py-2 rounded-full text-xs md:text-sm font-black uppercase tracking-normal mb-6 border border-white/30 shadow-2xl flex items-center gap-3"
+            viewport={{ once: true }}
+            className="px-5 py-2 rounded-full text-xs font-black uppercase tracking-wider mb-5 flex items-center gap-2.5 shadow-sm border"
+            style={{ 
+              backgroundColor: `${brandColor}15`, 
+              color: brandColor,
+              borderColor: `${brandColor}25`
+            }}
           >
-            {iconUrl && (
+            {iconUrl ? (
               <img 
                 src={iconUrl} 
                 alt="" 
-                className="w-4 h-4 md:w-6 md:h-6 object-contain rounded-sm"
+                className="w-5 h-5 object-contain rounded"
                 referrerPolicy="no-referrer"
               />
+            ) : (
+              <Sparkles size={14} />
             )}
             {title}
           </motion.div>
-          <h2 className="text-3xl md:text-7xl font-sans font-bold tracking-tight mb-6 leading-tight max-w-4xl drop-shadow-lg">
+          
+          <h2 className="text-2xl md:text-5xl font-sans font-bold tracking-tight text-brand-text mb-4 leading-tight max-w-3xl">
             {text}
           </h2>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-1 bg-white/40 rounded-full" />
-            <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-            <div className="w-12 h-1 bg-white/40 rounded-full" />
-          </div>
+          
+          <div className="w-16 h-1 bg-brand-accent/20 rounded-full mt-2" />
         </div>
 
         {pdfs.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
             {pdfs.map((pdf) => (
               <motion.div 
                 key={pdf.id}
-                whileHover={{ y: -10, scale: 1.02 }}
-                className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl p-8 flex flex-col items-center text-center group/card transition-all hover:bg-white/20 shadow-2xl relative overflow-hidden"
+                whileHover={{ y: -8 }}
+                className="bg-white border border-brand-border rounded-2xl p-6 md:p-8 flex flex-col items-center text-center group/card transition-all hover:border-brand-accent/30 hover:shadow-xl relative overflow-hidden"
               >
-                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover/card:opacity-30 transition-opacity">
-                  <Plane size={80} className="-rotate-12" />
+                {/* Airplane dynamic watermark on hover */}
+                <div className="absolute -top-6 -right-6 p-4 opacity-5 group-hover/card:opacity-10 group-hover/card:scale-110 transition-all duration-500 pointer-events-none">
+                  <Plane size={90} className="-rotate-12 text-brand-text" />
                 </div>
                 
-                <div className="p-5 bg-white/20 rounded-2xl mb-6 group-hover/card:bg-white/40 transition-all group-hover/card:scale-110">
-                  <FileText size={40} className="text-white" />
+                {/* Elegant icon bubble */}
+                <div 
+                  className="p-4 rounded-2xl mb-6 transition-all group-hover/card:scale-105"
+                  style={{ backgroundColor: `${brandColor}08` }}
+                >
+                  <FileText size={36} style={{ color: brandColor }} />
                 </div>
                 
-                <h3 className="font-bold text-xl md:text-2xl mb-6 line-clamp-2 min-h-[4rem] flex items-center justify-center drop-shadow-md text-center">{pdf.title}</h3>
+                <h3 className="font-bold text-lg md:text-xl text-brand-text mb-5 line-clamp-2 min-h-[3rem] flex items-center justify-center text-center leading-snug">
+                  {pdf.title}
+                </h3>
 
                 <button 
                   onClick={() => onView(pdf)}
-                  className="w-full py-4 bg-white rounded-xl font-black text-xs md:text-sm uppercase tracking-[0.2em] shadow-xl hover:bg-white/90 transition-all active:scale-95 group-hover/card:bg-white mt-auto"
-                  style={{ color: color || '#e11d48' }}
+                  className="w-full py-3 px-5 rounded-xl text-white font-bold text-xs md:text-sm uppercase tracking-wider transition-all duration-200 active:scale-95 mt-auto flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                  style={{ 
+                    backgroundColor: brandColor,
+                    boxShadow: `0 4px 14px ${brandColor}25`
+                  }}
                 >
-                  ببینە
+                  <Eye size={16} />
+                  ببینە و دایبگرە
                 </button>
-                
-                <div className="mt-6 flex items-center gap-2 opacity-40 text-[10px] font-black uppercase tracking-normal">
-                   <Plus size={10} />
-                   <span>{title}</span>
-                </div>
               </motion.div>
             ))}
           </div>
         ) : (
-          <div className="text-center py-10 opacity-40 italic font-bold">تکایە چاوەڕێ بکەن بۆ پاکێجە نوێیەکان...</div>
+          <div className="text-center py-12 text-brand-muted/60 italic font-bold text-sm">
+            تکایە چاوەڕێ بکەن بۆ بڵاوکردنەوەی گەشتی نوێ...
+          </div>
         )}
       </div>
-      
-      <div className="absolute top-1/2 -translate-y-1/2 left-[-100px] md:left-0 opacity-5 md:opacity-20 rotate-12 group-hover:scale-110 group-hover:-rotate-6 transition-all duration-1000 pointer-events-none">
-        <Plane size={400} className="md:w-[600px] md:h-[600px]" />
-      </div>
-      <div className="absolute top-1/2 -translate-y-1/2 right-[-100px] md:right-0 opacity-5 md:opacity-20 -rotate-12 group-hover:scale-110 group-hover:rotate-6 transition-all duration-1000 pointer-events-none">
-        <Plane size={400} className="rotate-180 md:w-[600px] md:h-[600px]" />
-      </div>
-      
-      <div className="absolute inset-0 bg-gradient-to-tr from-black/20 via-transparent to-white/10" />
     </section>
   );
 };
 
 export default function PublicGallery({ pdfList, onView, onAdminClick, settings }: PublicGalleryProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [showCheapTripsModal, setShowCheapTripsModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  useEffect(() => {
-    const checkHashAndQuery = () => {
-      const hash = decodeURIComponent(window.location.hash).toLowerCase();
-      const params = new URLSearchParams(window.location.search);
-      
-      const shouldOpen = 
-        hash === '#cheap-trips' || 
-        hash === '#cheap_trips' || 
-        hash === '#گەشتە-هەرزانەکان' ||
-        params.has('cheap-trips') ||
-        params.get('panel') === 'cheap-trips' ||
-        params.get('panel') === 'cheap_trips';
-
-      if (shouldOpen) {
-        setShowCheapTripsModal(true);
-      }
-    };
-
-    // Check on mount and listen to hash change
-    checkHashAndQuery();
-    window.addEventListener('hashchange', checkHashAndQuery);
-    return () => window.removeEventListener('hashchange', checkHashAndQuery);
-  }, []);
-
-  const handleOpenCheapTrips = () => {
-    setShowCheapTripsModal(true);
-    // Push the hash to the URL so that users can copy/share it as a custom link
-    if (window.location.hash !== '#cheap-trips') {
-      window.location.hash = 'cheap-trips';
+  // Handle auto-scroll to search results or filter action
+  const handleCategorySelect = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    // Smooth scroll down to main content area to showcase filter results clearly
+    const mainSection = document.getElementById('main-packages-section');
+    if (mainSection) {
+      mainSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
-  const handleCloseCheapTripsModal = () => {
-    setShowCheapTripsModal(false);
-    const hash = decodeURIComponent(window.location.hash).toLowerCase();
-    if (hash === '#cheap-trips' || hash === '#cheap_trips' || hash === '#گەشتە-هەرزانەکان') {
-      // Clean up the hash from the URL without triggering a page scroll
-      history.replaceState(null, '', window.location.pathname + window.location.search);
+  // Extract list of unique active categories/panels from database
+  const activePanels = settings?.panels?.filter(p => p.isActive) || [];
+
+  // Filter package archive in real-time based on both Search input and selected Category filter
+  const filteredPdfList = pdfList.filter((pdf) => {
+    const matchesSearch = pdf.title.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    if (selectedCategory === 'all') {
+      return matchesSearch;
+    } else if (selectedCategory === 'special-offers') {
+      return matchesSearch && pdf.isEidPackage;
+    } else {
+      return matchesSearch && pdf.panelTag === selectedCategory;
     }
-  };
+  });
 
   return (
-    <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
-      {/* Navigation Bar */}
-      <nav className="fixed top-0 w-full bg-brand-bg/80 backdrop-blur-md py-3 md:py-8 z-30 border-b border-brand-border flex justify-between items-center px-6 md:px-16">
-        <div className="flex items-center gap-3 md:gap-6">
+    <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white" dir="rtl">
+      
+      {/* Modern High-contrast Navigation Header */}
+      <nav className="fixed top-0 w-full bg-white/90 backdrop-blur-md py-4 md:py-5 z-40 border-b border-brand-border flex justify-between items-center px-6 md:px-16 shadow-sm">
+        <div className="flex items-center gap-4">
           <img 
             src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
             alt="لوگۆی کۆچ تراڤڵ" 
-            className="h-10 md:h-14 w-auto object-contain"
+            className="h-10 md:h-12 w-auto object-contain transition-all hover:scale-105"
             referrerPolicy="no-referrer"
           />
-          <div className="flex flex-col border-r border-brand-border pr-3 md:pr-6">
-            <span className="font-sans text-lg md:text-2xl leading-none text-brand-text font-bold tracking-tight uppercase">کۆچ تراڤڵ</span>
+          <div className="flex flex-col border-r border-brand-border/80 pr-4">
+            <span className="font-sans text-lg md:text-xl leading-none text-brand-text font-extrabold tracking-tight">کۆچ تراڤڵ</span>
+            <span className="text-[9px] text-brand-accent font-bold tracking-widest mt-1 uppercase">COACH TRAVEL CO.</span>
           </div>
         </div>
         
         <div className="flex items-center gap-4">
-           <div className="hidden lg:flex items-center gap-5 text-sm font-sans tracking-widest uppercase opacity-40 ml-6 font-bold">
-             <span>دۆخ: چالاک</span>
-             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-           </div>
-           <button 
+          <div className="hidden lg:flex items-center gap-2 bg-emerald-50 border border-emerald-100 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-700">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>سیستەم چالاکە</span>
+          </div>
+          <button 
             onClick={onAdminClick}
-            className="px-4 py-2 md:px-8 md:py-3 border-2 border-brand-accent text-brand-accent text-[10px] md:text-xs font-bold uppercase tracking-widest rounded hover:bg-brand-accent hover:text-white transition-all shadow-lg shadow-amber-900/10 active:scale-95"
+            className="px-5 py-2.5 bg-brand-surface border border-brand-border text-brand-text hover:bg-brand-text hover:text-white hover:border-brand-text text-xs font-bold tracking-wider rounded-xl transition-all duration-300 active:scale-95 shadow-sm cursor-pointer"
           >
-            ئەدمین
+            چوونەژوورەوەی ئەدمین
           </button>
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <section className="pt-28 pb-4 md:pt-60 md:pb-32 px-6 md:px-10 relative overflow-hidden bg-brand-surface border-b border-brand-border">
-        <div className="max-w-6xl mx-auto flex flex-col items-center">
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.8 }}
-              className="font-sans font-bold text-4xl sm:text-6xl md:text-9xl text-brand-text mb-6 md:mb-10 text-center leading-tight tracking-tighter"
-            >
-              پاکێجەکانی کۆچ
-            </motion.h1>
-
-            {/* Beautiful Interactive Button for Cheap Trips Info */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25 }}
-              className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10 md:mb-16 bg-brand-surface/40 border border-brand-border/60 px-6 py-4 rounded-2xl max-w-xl shadow-xl backdrop-blur-sm mx-auto"
-            >
-              <span className="text-xs sm:text-sm font-sans font-black text-brand-text/90 tracking-normal flex items-center gap-2">
-                <Sparkles size={16} className="text-brand-accent animate-pulse" />
-                وردەکاری گەشتە هەرزانەکان :
-              </span>
-              <button
-                onClick={handleOpenCheapTrips}
-                className="px-6 py-2.5 bg-gradient-to-r from-brand-accent to-amber-500 hover:from-brand-accent/90 hover:to-amber-500/90 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-md hover:shadow-brand-accent/25 active:scale-95 cursor-pointer flex items-center gap-1.5"
-              >
-                ببینە
-              </button>
-            </motion.div>
-
-            <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-4 mb-8 md:mb-10"
-            >
-               <span className="text-[10px] md:text-xs font-sans uppercase tracking-normal text-brand-accent font-bold">ئەرشیفی گەشتیاریی نایاب</span>
-            </motion.div>
+      {/* Hero Header Presentation */}
+      <section className="relative pt-32 pb-16 md:pt-44 md:pb-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-brand-surface to-brand-bg border-b border-brand-border">
+        {/* Abstract background flight paths */}
+        <div className="absolute top-1/4 left-10 text-brand-accent/5 rotate-45 pointer-events-none hidden md:block">
+          <Plane size={350} />
         </div>
+        
+        <div className="max-w-5xl mx-auto flex flex-col items-center text-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="inline-flex items-center gap-2 bg-brand-accent/10 text-brand-accent px-4 py-1.5 rounded-full text-xs font-black mb-6 border border-brand-accent/20"
+          >
+            <Sparkles size={12} className="animate-pulse" />
+            باشترین بریکاری گەشتوگوزار لە عێراق
+          </motion.div>
 
-        {/* Decorative Grid Accent */}
-        <div className="absolute inset-0 opacity-[0.03] pointer-events-none" 
-             style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '30px 30px' }} />
+          <motion.h1
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.6 }}
+            className="font-sans font-extrabold text-3xl sm:text-5xl md:text-6xl text-brand-text mb-6 leading-tight tracking-tight max-w-4xl"
+          >
+            دۆزینەوەی گەشتە نایابەکان بە ئاسانی
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="text-brand-muted text-sm sm:text-base md:text-lg max-w-2xl font-medium leading-relaxed mb-10"
+          >
+            لەم پلاتفۆرمەدا دەتوانیت سەرجەم پرۆگرام و پاکێجە گەشتیارییەکانی کۆمپانیای کۆچ تراڤڵ لە فۆرماتی PDF ببینی و دایبگریت بۆ گەشتە نێودەوڵەتی و ناوخۆییەکان.
+          </motion.p>
+
+          {/* Interactive Search & Live Filter Bar - Centered inside Hero for massive visibility */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25 }}
+            className="w-full max-w-3xl bg-white border border-brand-border rounded-2xl p-4 md:p-5 shadow-xl flex flex-col gap-4 text-right"
+          >
+            {/* Search Input Box */}
+            <div className="relative w-full">
+              <span className="absolute inset-y-0 right-0 pr-4 flex items-center text-brand-muted pointer-events-none">
+                <Search size={20} />
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="گەڕان بکە بۆ ناوی پاکێج، وڵات یان شوێنی گەشت..."
+                className="w-full bg-brand-surface border border-brand-border/80 focus:border-brand-accent rounded-xl py-3.5 pr-12 pl-12 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-accent/10 transition-all text-brand-text placeholder:text-brand-muted/45 text-right font-sans"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute inset-y-0 left-0 pl-4 flex items-center text-brand-muted hover:text-brand-accent transition-colors"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+
+            {/* Quick Filter Category Pills */}
+            <div className="flex flex-col gap-2">
+              <span className="text-[11px] text-brand-muted font-bold flex items-center gap-1.5 opacity-80 mr-1">
+                <Layers size={12} className="text-brand-accent" />
+                پۆلێنە گەشتیارییەکان :
+              </span>
+              <div className="flex flex-wrap gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                <button
+                  onClick={() => handleCategorySelect('all')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
+                    selectedCategory === 'all'
+                      ? 'bg-brand-text text-white border-brand-text shadow-sm'
+                      : 'bg-brand-surface text-brand-text border-brand-border hover:bg-brand-surface/90 hover:border-brand-muted/30'
+                  }`}
+                >
+                  هەموو گەشتەکان ({pdfList.length})
+                </button>
+
+                {pdfList.some(p => p.isEidPackage) && (
+                  <button
+                    onClick={() => handleCategorySelect('special-offers')}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border flex items-center gap-1.5 ${
+                      selectedCategory === 'special-offers'
+                        ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                        : 'bg-amber-50 text-amber-700 border-amber-100 hover:bg-amber-100'
+                    }`}
+                  >
+                    <Sparkles size={12} />
+                    ئۆفەرە تایبەتەکان ({pdfList.filter(p => p.isEidPackage).length})
+                  </button>
+                )}
+
+                {activePanels.map((panel) => {
+                  const count = pdfList.filter(p => p.panelTag === panel.tag).length;
+                  return (
+                    <button
+                      key={panel.id}
+                      onClick={() => handleCategorySelect(panel.tag)}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
+                        selectedCategory === panel.tag
+                          ? 'bg-brand-accent text-white border-brand-accent shadow-sm'
+                          : 'bg-brand-surface text-brand-text border-brand-border hover:bg-brand-surface/90 hover:border-brand-muted/30'
+                      }`}
+                    >
+                      {panel.title} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.div>
+        </div>
       </section>
 
-      {/* Announcement Panel (Original Exclusive) */}
+      {/* Announcement Showcase Section */}
       {settings?.showAnnouncement && (
         <PanelSection 
           title={settings.announcementTitle}
@@ -255,7 +329,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
         />
       )}
 
-      {/* Dynamic Panels */}
+      {/* Dynamic Panels Showcase Sections */}
       {settings?.panels?.filter(p => p.isActive).map(panel => (
         <PanelSection 
           key={panel.id}
@@ -268,208 +342,223 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
         />
       ))}
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 md:px-10 py-12 md:py-24">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8 mb-8 md:mb-20 border-b border-brand-border pb-10 md:pb-12 text-right md:text-right">
-           <div>
-              <h3 className="text-2xl md:text-4xl font-sans font-bold tracking-tighter text-brand-text uppercase">پاکێجەکان</h3>
-              <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-normal uppercase mt-2 md:mt-3">هەموو گەشتە بڵاوکراوەکان</p>
+      {/* Main Archive Content Grid/List Section */}
+      <main id="main-packages-section" className="max-w-7xl mx-auto px-6 md:px-12 py-16 md:py-24">
+        
+        {/* Archive Title Control */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 pb-6 border-b border-brand-border">
+           <div className="text-right">
+              <h3 className="text-2xl md:text-3xl font-sans font-black text-brand-text">ئەرشیفی سەرجەم پاکێجەکان</h3>
+              <p className="text-xs text-brand-muted font-bold mt-2">
+                {selectedCategory === 'all' ? 'پیشاندانی هەموو پاکێجە گەشتیارییەکان' : `پیشاندانی گەشتەکانی بەشی: ${
+                  selectedCategory === 'special-offers' ? 'ئۆفەرە تایبەتەکان' : 
+                  (activePanels.find(p => p.tag === selectedCategory)?.title || selectedCategory)
+                }`}
+              </p>
            </div>
 
-           <div className="flex items-center justify-between md:justify-end gap-4 md:gap-6">
-              <div className="flex items-center bg-brand-surface p-1 md:p-1.5 rounded-lg border border-brand-border">
+           <div className="flex items-center justify-between md:justify-end gap-4">
+              {/* Grid / List Mode Toggles */}
+              <div className="flex items-center bg-brand-surface p-1 rounded-xl border border-brand-border">
                 <button 
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 md:p-3 rounded-md transition-all ${viewMode === 'grid' ? 'bg-white/10 text-brand-accent' : 'opacity-30 hover:opacity-100'}`}
+                  className={`p-2.5 rounded-lg transition-all cursor-pointer ${viewMode === 'grid' ? 'bg-white text-brand-accent shadow-sm' : 'text-brand-muted hover:text-brand-text'}`}
+                  title="نمای خشتە"
                 >
-                  <Grid size={18} className="md:w-5 md:h-5" />
+                  <Grid size={18} />
                 </button>
                 <button 
                   onClick={() => setViewMode('list')}
-                  className={`p-2 md:p-3 rounded-md transition-all ${viewMode === 'list' ? 'bg-white/10 text-brand-accent' : 'opacity-30 hover:opacity-100'}`}
+                  className={`p-2.5 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'bg-white text-brand-accent shadow-sm' : 'text-brand-muted hover:text-brand-text'}`}
+                  title="نمای لیست"
                 >
-                  <ListIcon size={18} className="md:w-5 md:h-5" />
+                  <ListIcon size={18} />
                 </button>
               </div>
-              <div className="h-4 md:h-6 w-px bg-white/10 mx-1 md:mx-3" />
-              <span className="text-[10px] md:text-xs font-sans font-bold opacity-30 uppercase tracking-[0.2em]">
-                {pdfList.length} تۆمار
+
+              <div className="h-6 w-px bg-brand-border" />
+              
+              <span className="text-xs font-bold text-brand-muted bg-brand-surface px-3 py-1.5 rounded-lg border border-brand-border">
+                {filteredPdfList.length} گەشت دۆزرایەوە
               </span>
            </div>
         </div>
 
+        {/* Live Filter/Search Results */}
         <AnimatePresence mode="popLayout">
-          {viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {pdfList.map((pdf, idx) => (
-                <motion.div 
-                  key={pdf.id}
-                  layout
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  className="group"
-                >
-                  <div className="bg-brand-bg border border-brand-border rounded-2xl p-6 hover:border-brand-accent/40 transition-all cursor-default relative overflow-hidden flex flex-col h-full shadow-lg hover:shadow-brand-accent/5 min-h-[280px] items-center text-center">
-                    <div className="mb-4 p-4 bg-brand-surface rounded-full group-hover:bg-brand-accent/10 transition-colors">
-                      <FileText size={32} className="text-brand-accent opacity-40 group-hover:opacity-100 transition-colors" />
-                    </div>
-                    <h3 className="font-bold text-base md:text-lg text-brand-text line-clamp-2 w-full mb-3 min-h-[2.5rem]" title={pdf.title}>{pdf.title}</h3>
-                    
-                    <div className="mt-auto w-full pt-4">
-                      <button 
-                        onClick={() => onView(pdf)}
-                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-surface group-hover:bg-brand-accent group-hover:text-white border border-brand-border rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer hover:shadow-md"
-                      >
-                        <Eye size={16} />
-                        ببینە
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          ) : (
-             <div className="space-y-3">
-               {pdfList.map((pdf) => (
-                 <motion.div 
-                    key={pdf.id}
-                    layout
-                    className="w-full bg-brand-surface p-6 rounded-2xl border border-brand-border hover:border-brand-accent/30 transition-all group flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-6">
-                       <div className="w-14 h-14 rounded-xl bg-brand-bg flex items-center justify-center overflow-hidden border border-brand-border shrink-0">
-                         <FileText size={24} className="opacity-20 group-hover:text-brand-accent group-hover:opacity-100 transition-all" />
-                       </div>
-                       <div className="flex flex-col text-right">
-                          <span className="text-lg font-bold text-slate-200 group-hover:text-brand-accent transition-colors leading-normal">{pdf.title}</span>
+          {filteredPdfList.length > 0 ? (
+            viewMode === 'grid' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredPdfList.map((pdf, idx) => {
+                  const matchingPanel = activePanels.find(p => p.tag === pdf.panelTag);
+                  return (
+                    <motion.div 
+                      key={pdf.id}
+                      layout
+                      initial={{ opacity: 0, y: 15 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: Math.min(idx * 0.04, 0.4) }}
+                      className="group/item flex flex-col h-full"
+                    >
+                      <div className="bg-white border border-brand-border/90 rounded-2xl p-6 hover:border-brand-accent/40 hover:shadow-xl transition-all duration-300 flex flex-col h-full relative items-center text-center">
+                        
+                        {/* Special offer badge */}
+                        {pdf.isEidPackage && (
+                          <span className="absolute top-4 right-4 bg-amber-500 text-white text-[9px] font-black uppercase px-2.5 py-1 rounded-full shadow-sm">
+                            ئۆفەری تایبەت
+                          </span>
+                        )}
+
+                        <div className="mb-5 p-4 bg-brand-surface rounded-2xl group-hover/item:bg-brand-accent/10 transition-colors">
+                          <FileText size={28} className="text-brand-accent/70 group-hover/item:text-brand-accent transition-colors" />
+                        </div>
+                        
+                        <h3 className="font-bold text-base text-brand-text line-clamp-2 w-full mb-3 min-h-[2.5rem] leading-snug" title={pdf.title}>
+                          {pdf.title}
+                        </h3>
+
+                        {/* Metadata Row */}
+                        <div className="w-full flex flex-col gap-2 items-center justify-center mb-6 mt-2">
+                          {matchingPanel && (
+                            <span className="text-[10px] font-bold text-brand-accent bg-brand-accent/5 px-2.5 py-1 rounded-md border border-brand-accent/10">
+                              بەش: {matchingPanel.title}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-brand-muted/70 flex items-center gap-1">
+                            <Calendar size={10} />
+                            بارکراوە: {new Date(pdf.uploadDate).toLocaleDateString('ku-Ar', { year: 'numeric', month: 'short', day: 'numeric' })}
+                          </span>
+                        </div>
+                        
+                        <div className="mt-auto w-full pt-2">
+                          <button 
+                            onClick={() => onView(pdf)}
+                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-brand-surface group-hover/item:bg-brand-accent group-hover/item:text-white border border-brand-border rounded-xl text-xs font-black transition-all cursor-pointer hover:shadow-sm"
+                          >
+                            <Eye size={14} />
+                            بینینی گەشت
+                          </button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredPdfList.map((pdf) => {
+                  const matchingPanel = activePanels.find(p => p.tag === pdf.panelTag);
+                  return (
+                    <motion.div 
+                      key={pdf.id}
+                      layout
+                      className="w-full bg-white p-5 rounded-xl border border-brand-border hover:border-brand-accent/30 hover:shadow-md transition-all group/list flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-xl bg-brand-surface flex items-center justify-center border border-brand-border shrink-0 group-hover/list:bg-brand-accent/5">
+                          <FileText size={22} className="text-brand-muted group-hover/list:text-brand-accent transition-all" />
+                        </div>
+                        <div className="flex flex-col text-right">
+                          <span className="text-base font-bold text-brand-text group-hover/list:text-brand-accent transition-colors leading-normal">
+                            {pdf.title}
+                          </span>
                           <div className="flex flex-wrap items-center gap-3 mt-1.5">
-                            <span className="text-[10px] font-sans font-bold opacity-30 uppercase tracking-widest">پاکێجی گەشت</span>
+                            <span className="text-[10px] font-sans font-bold text-brand-muted uppercase tracking-wider">پاکێجی گەشت</span>
+                            {matchingPanel && (
+                              <span className="text-[10px] font-bold text-brand-accent bg-brand-accent/5 px-2 py-0.5 rounded border border-brand-accent/10">
+                                بەش: {matchingPanel.title}
+                              </span>
+                            )}
+                            {pdf.isEidPackage && (
+                              <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">
+                                ئۆفەری تایبەت
+                              </span>
+                            )}
                           </div>
-                       </div>
-                    </div>
-                    <div className="flex items-center justify-end w-full sm:w-auto pr-2 sm:pr-0">
-                       <button 
-                        onClick={() => onView(pdf)}
-                        className="p-3.5 rounded-xl bg-white/5 border border-white/5 hover:bg-brand-accent hover:text-white transition-all text-brand-accent shadow-sm cursor-pointer"
-                       >
-                        <ArrowUpRight size={18} className="rotate-270" />
-                       </button>
-                    </div>
-                  </motion.div>
-               ))}
-             </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center justify-end w-full sm:w-auto shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0">
+                        <button 
+                          onClick={() => onView(pdf)}
+                          className="px-5 py-2.5 rounded-xl bg-brand-surface border border-brand-border hover:bg-brand-accent hover:text-white hover:border-brand-accent transition-all text-brand-text text-xs font-bold cursor-pointer flex items-center gap-2"
+                        >
+                          <span>کردنەوەی فۆرمات</span>
+                          <ArrowUpRight size={14} className="rotate-270" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )
+          ) : (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="py-24 flex flex-col items-center justify-center text-center bg-brand-surface rounded-3xl border border-dashed border-brand-border/80"
+            >
+              <div className="p-4 bg-brand-bg rounded-full text-brand-muted/30 mb-4">
+                <FileText size={48} strokeWidth={1.5} />
+              </div>
+              <h4 className="text-lg font-bold text-brand-text mb-2">هیچ ئەنجامێک نەدۆزرایەوە</h4>
+              <p className="text-xs text-brand-muted max-w-sm px-6">
+                داوای لێبوردن دەکەین، هیچ پاکێجێک لەگەڵ بەهای گەڕانەکەتدا یان پۆلێنی گەشتەکەتدا نەگونجا. تکایە پۆلێنەکە بگۆڕە یان ناوی گەشتێکی تر بنووسە.
+              </p>
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                }}
+                className="mt-6 px-4 py-2 bg-brand-text text-white text-xs font-bold rounded-lg hover:bg-brand-accent transition-all cursor-pointer"
+              >
+                لادانی گشت فلتەرەکان
+              </button>
+            </motion.div>
           )}
         </AnimatePresence>
-
-        {pdfList.length === 0 && (
-          <div className="py-40 flex flex-col items-center opacity-10">
-            <FileText size={60} strokeWidth={1} />
-            <span className="mt-6 text-xl font-sans font-bold uppercase tracking-tighter text-center">هیچ پاکێجێک نەدۆزرایەوە</span>
-          </div>
-        )}
       </main>
 
-      {/* Footer */}
-      <footer className="py-16 md:py-24 px-6 md:px-8 border-t border-brand-border bg-brand-surface">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 md:gap-12">
-           <div className="flex flex-col items-center md:items-start">
-              <div className="flex items-center gap-4 mb-4">
+      {/* Footer Branding & Social Layout */}
+      <footer className="py-12 md:py-20 px-6 md:px-16 border-t border-brand-border bg-brand-surface">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10">
+           <div className="flex flex-col items-center md:items-start text-center md:text-right">
+              <div className="flex items-center gap-3.5 mb-4 justify-center md:justify-start">
                 <img 
                   src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
                   alt="لوگۆی کۆچ تراڤڵ" 
-                  className="h-10 w-auto object-contain grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer"
+                  className="h-10 w-auto object-contain transition-all hover:scale-105"
                   referrerPolicy="no-referrer"
                 />
-                <div className="flex flex-col">
-                  <span className="font-sans font-bold text-sm tracking-tight text-brand-text uppercase">کۆمپانیا کۆچ تراڤڵ</span>
-                  <span className="text-[10px] font-sans font-bold text-brand-accent tracking-normal uppercase">لۆجستی نایاب</span>
+                <div className="flex flex-col text-right">
+                  <span className="font-sans font-black text-base text-brand-text">کۆمپانیای کۆچ تراڤڵ</span>
+                  <span className="text-[10px] font-sans font-bold text-brand-accent tracking-widest mt-0.5 uppercase">COACH TRAVEL CO.</span>
                 </div>
               </div>
-              <p className="text-[10px] font-sans font-bold text-brand-muted opacity-40 uppercase tracking-widest">ئۆپەراسیۆنە جیهانییەکانی گەشت © ٢٠٢٦</p>
+              <p className="text-[11px] font-sans font-bold text-brand-muted max-w-sm leading-relaxed">
+                بریکاری فەرمی گەشت و گوزار و فڕینی نێودەوڵەتی، پێشکەشکاری گەشت و دۆکیومێنتی نایاب.
+              </p>
+              <p className="text-[9px] font-sans font-medium text-brand-muted/60 uppercase tracking-widest mt-6">
+                مافەکان پارێزراون بۆ کۆمپانیای کۆچ تراڤڵ © ٢٠٢٦
+              </p>
             </div>
             
-            <div className="flex gap-12">
-               <div className="flex flex-col gap-2 font-sans">
-                  <span className="text-[10px] font-sans opacity-60 uppercase tracking-widest mb-2 font-bold">تۆڕ</span>
-                  <span className="text-xs opacity-30 hover:opacity-100 cursor-pointer transition-opacity font-bold">گرێی جیهانی</span>
-                  <span className="text-xs opacity-30 hover:opacity-100 cursor-pointer transition-opacity font-bold">سایتێکی هاوواتا</span>
+            <div className="flex gap-16 text-right">
+               <div className="flex flex-col gap-2.5">
+                  <span className="text-[10px] font-sans opacity-40 uppercase tracking-wider mb-2 font-bold">گەڕان و گەشت</span>
+                  <span onClick={() => handleCategorySelect('all')} className="text-xs text-brand-text hover:text-brand-accent cursor-pointer transition-colors font-bold">هەموو گەشتەکان</span>
+                  {pdfList.some(p => p.isEidPackage) && (
+                    <span onClick={() => handleCategorySelect('special-offers')} className="text-xs text-brand-text hover:text-brand-accent cursor-pointer transition-colors font-bold">ئۆفەرە تایبەتەکان</span>
+                  )}
                </div>
-               <div className="flex flex-col gap-2 font-sans">
-                  <span className="text-[10px] font-sans opacity-60 uppercase tracking-widest mb-2 font-bold">یاسایی</span>
-                  <span className="text-xs opacity-30 hover:opacity-100 cursor-pointer transition-opacity font-bold">تایبەتمەندی</span>
-                  <span className="text-xs opacity-30 hover:opacity-100 cursor-pointer transition-opacity font-bold">ئاسایش</span>
+               <div className="flex flex-col gap-2.5">
+                  <span className="text-[10px] font-sans opacity-40 uppercase tracking-wider mb-2 font-bold">یاسایی</span>
+                  <span className="text-xs text-brand-muted hover:text-brand-text cursor-default font-medium">مەرج و یاساکان</span>
+                  <span className="text-xs text-brand-muted hover:text-brand-text cursor-default font-medium">پاراستنی زانیارییەکان</span>
                </div>
             </div>
          </div>
       </footer>
-
-      {/* Cheap Trips Modal Pop-up */}
-      <AnimatePresence>
-        {showCheapTripsModal && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
-            dir="rtl"
-          >
-            <motion.div 
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="relative w-full max-w-2xl bg-brand-bg border border-brand-border rounded-3xl p-6 md:p-10 shadow-2xl overflow-y-auto max-h-[90vh] text-right"
-            >
-              {/* Header */}
-              <div className="flex justify-between items-center border-b border-brand-border pb-5 mb-6 text-right w-full">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-brand-accent/10 rounded-xl text-brand-accent">
-                    <Info size={22} className="animate-pulse" />
-                  </div>
-                  <h3 className="text-xl md:text-2xl font-sans font-bold text-brand-text">وردەکاری گەشتە هەرزانەکان</h3>
-                </div>
-                <button 
-                  onClick={handleCloseCheapTripsModal}
-                  className="p-2 bg-brand-surface border border-brand-border hover:bg-brand-accent hover:text-white rounded-full transition-all duration-300 cursor-pointer active:scale-90"
-                >
-                  <Plus size={18} className="rotate-45" />
-                </button>
-              </div>
-
-              {/* Body Content */}
-              <div className="space-y-6 text-brand-text/90 leading-relaxed text-sm md:text-base font-medium text-right">
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5 mb-2">
-                  <p className="font-sans leading-loose text-amber-200">
-                    ئەو پاکێجانەی دانراون نرخەکانیان بەو شێوەیە نییە
-                  </p>
-                </div>
-
-                <div className="bg-brand-surface/50 border border-brand-border/60 rounded-2xl p-6 space-y-4">
-                  <p className="font-sans leading-loose">
-                    بۆ نموونە، پاکێجی لوبنان بە <span className="text-brand-accent font-bold font-mono">$۵۹۹</span> بێت؛ کاتێک لە فڕۆکەخانەی کەرکووکەوە دەفڕیت، پێش ڕۆژی سەفەرەکەت (بە چەند ڕۆژێک، بۆ نموونە ٣ بۆ ٤ ڕۆژ پێش گەشتەکەت) لە سلێمانی دەتوانیت بچیتە نووسینگەیەک کە دەکەوێتە ژێر هۆتێل پاڕێژ، ئەوانی تریشیان لە ژێر بینای (View Lounge)ن لە لای هۆتێل پاڵاس.
-                  </p>
-
-                  <div className="h-px bg-brand-border/40 w-full" />
-
-                  <p className="font-sans leading-loose">
-                    ئەو ٣٠ وەرەقەیەی (٣٠٠٠ دۆلار) کە دەیگۆڕیتەوە، بۆ نموونە لەوانەیە <span className="text-emerald-400 font-bold font-mono">$٤٠٠</span> بۆ <span className="text-emerald-400 font-bold font-mono">$٤٥٠</span> قازانج بکەیت لەو نێوەندەدا. ئێمە پارەی تەواوی پاکێجەکە وەردەگرین، بەڵام ئەو پارەیەی کە دەیگۆڕیتەوە و قازانجی لێ دەکەیت، وەک ئەوە وایە کە تەنها بڕە پارەیەکی زۆر کەم لەسەر پاکێجەکەت کەوتبێت، یان نیوەی زیاتری پارەکە لە قازانجەکەتدا بێتەوە.
-                  </p>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="mt-8 pt-5 border-t border-brand-border flex justify-end">
-                <button
-                  onClick={handleCloseCheapTripsModal}
-                  className="px-6 py-2.5 bg-brand-surface hover:bg-brand-accent hover:text-white border border-brand-border hover:border-brand-accent rounded-xl text-xs font-bold uppercase tracking-widest transition-all cursor-pointer"
-                >
-                  داخستن
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

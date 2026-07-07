@@ -16,7 +16,7 @@
 
 @layer base {
   body {
-    @apply bg-brand-bg text-brand-text antialiased font-bold;
+    @apply bg-brand-bg text-brand-text antialiased font-normal;
   }
 }
 
