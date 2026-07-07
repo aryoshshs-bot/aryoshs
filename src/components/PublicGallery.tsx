@@ -17,7 +17,9 @@ import {
   Sparkles,
   Calendar,
   Layers,
-  ArrowLeftRight
+  ArrowLeftRight,
+  Link as LinkIcon,
+  Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings } from '../types';
@@ -41,6 +43,19 @@ interface PanelSectionProps {
 // Highly polished, modern Showcase Panel with improved legibility
 const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl, pdfs, onView }) => {
   const brandColor = color || '#D97706';
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyLink = (id: string) => {
+    const url = `${window.location.origin}/p/${id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedId(id);
+      setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
+    }).catch((err) => {
+      console.error('Failed to copy: ', err);
+    });
+  };
 
   return (
     <section 
@@ -112,17 +127,35 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
                   {pdf.title}
                 </h3>
 
-                <button 
-                  onClick={() => onView(pdf)}
-                  className="w-full py-3 px-5 rounded-xl text-white font-bold text-xs md:text-sm uppercase tracking-wider transition-all duration-200 active:scale-95 mt-auto flex items-center justify-center gap-2 cursor-pointer shadow-md"
-                  style={{ 
-                    backgroundColor: brandColor,
-                    boxShadow: `0 4px 14px ${brandColor}25`
-                  }}
-                >
-                  <Eye size={16} />
-                  ببینە و دایبگرە
-                </button>
+                <div className="mt-auto w-full flex flex-col sm:flex-row gap-3 pt-2">
+                  <button 
+                    onClick={() => onView(pdf)}
+                    className="flex-1 py-3 px-5 rounded-xl text-white font-bold text-xs md:text-sm uppercase tracking-wider transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                    style={{ 
+                      backgroundColor: brandColor,
+                      boxShadow: `0 4px 14px ${brandColor}25`
+                    }}
+                  >
+                    <Eye size={16} />
+                    ببینە و دایبگرە
+                  </button>
+                  <button
+                    onClick={() => handleCopyLink(pdf.id)}
+                    className="py-3 px-4 rounded-xl bg-brand-surface border border-brand-border hover:bg-brand-border/45 hover:border-brand-accent/20 text-brand-text font-bold text-xs md:text-sm transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                  >
+                    {copiedId === pdf.id ? (
+                      <>
+                        <Check size={16} className="text-emerald-500" />
+                        <span className="text-emerald-600">کۆپی کرا!</span>
+                      </>
+                    ) : (
+                      <>
+                        <LinkIcon size={16} className="text-brand-accent" />
+                        <span>کۆپی لینک</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -140,6 +173,19 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyLink = (id: string) => {
+    const url = `${window.location.origin}/p/${id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedId(id);
+      setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
+    }).catch((err) => {
+      console.error('Failed to copy: ', err);
+    });
+  };
 
   // Handle auto-scroll to search results or filter action
   const handleCategorySelect = (categoryId: string) => {
@@ -430,13 +476,27 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                           </span>
                         </div>
                         
-                        <div className="mt-auto w-full pt-2">
+                        <div className="mt-auto w-full flex gap-2 pt-2">
                           <button 
                             onClick={() => onView(pdf)}
-                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-brand-surface group-hover/item:bg-brand-accent group-hover/item:text-white border border-brand-border rounded-xl text-xs font-black transition-all cursor-pointer hover:shadow-sm"
+                            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-brand-surface group-hover/item:bg-brand-accent group-hover/item:text-white border border-brand-border rounded-xl text-xs font-black transition-all cursor-pointer hover:shadow-sm"
                           >
                             <Eye size={14} />
                             بینینی گەشت
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCopyLink(pdf.id);
+                            }}
+                            className="px-3.5 py-3 bg-brand-surface hover:bg-brand-border/45 border border-brand-border rounded-xl text-brand-text transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+                            title="کۆپیکردنی لیکی گەشت"
+                          >
+                            {copiedId === pdf.id ? (
+                              <Check size={14} className="text-emerald-500" />
+                            ) : (
+                              <LinkIcon size={14} className="text-brand-accent" />
+                            )}
                           </button>
                         </div>
                       </div>
@@ -478,7 +538,23 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                         </div>
                       </div>
                       
-                      <div className="flex items-center justify-end w-full sm:w-auto shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0">
+                      <div className="flex items-center justify-end w-full sm:w-auto shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 gap-2.5">
+                        <button
+                          onClick={() => handleCopyLink(pdf.id)}
+                          className="px-4 py-2.5 rounded-xl bg-brand-surface border border-brand-border hover:bg-brand-border/45 transition-all text-brand-text text-xs font-bold cursor-pointer flex items-center gap-2 shrink-0"
+                        >
+                          {copiedId === pdf.id ? (
+                            <>
+                              <Check size={14} className="text-emerald-500" />
+                              <span className="text-emerald-600">کۆپی کرا</span>
+                            </>
+                          ) : (
+                            <>
+                              <LinkIcon size={14} className="text-brand-accent" />
+                              <span>کۆپی لینک</span>
+                            </>
+                          )}
+                        </button>
                         <button 
                           onClick={() => onView(pdf)}
                           className="px-5 py-2.5 rounded-xl bg-brand-surface border border-brand-border hover:bg-brand-accent hover:text-white hover:border-brand-accent transition-all text-brand-text text-xs font-bold cursor-pointer flex items-center gap-2"
