@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { 
   FileText, 
   Eye, 
@@ -32,6 +33,7 @@ interface PublicGalleryProps {
 }
 
 interface PanelSectionProps {
+  tag: string;
   title: string;
   text: string;
   color?: string;
@@ -42,9 +44,10 @@ interface PanelSectionProps {
 }
 
 // Highly polished, modern Showcase Panel with improved legibility
-const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl, pdfs, onView, customLink }) => {
+const PanelSection: React.FC<PanelSectionProps> = ({ tag, title, text, color, iconUrl, pdfs, onView, customLink }) => {
   const brandColor = color || '#D97706';
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedSection, setCopiedSection] = useState(false);
 
   const handleCopyLink = (id: string) => {
     const url = `${window.location.origin}/p/${id}`;
@@ -58,9 +61,22 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
     });
   };
 
+  const handleCopySectionLink = () => {
+    const url = `${window.location.origin}/panel/${tag}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedSection(true);
+      setTimeout(() => {
+        setCopiedSection(false);
+      }, 2000);
+    }).catch((err) => {
+      console.error('Failed to copy: ', err);
+    });
+  };
+
   return (
     <section 
-      className="relative py-12 md:py-24 px-6 md:px-12 overflow-hidden border-b transition-all duration-500"
+      id={`panel-${tag}`}
+      className="relative py-12 md:py-24 px-6 md:px-12 overflow-hidden border-b transition-all duration-500 scroll-mt-24"
       style={{ 
         background: `linear-gradient(145deg, ${brandColor}12, ${brandColor}05)`,
         borderColor: `${brandColor}18`
@@ -100,19 +116,40 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
             {text}
           </h2>
 
-          {customLink && (
-            <motion.a 
-              href={customLink}
-              target="_blank"
-              rel="noreferrer"
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+            {customLink && (
+              <motion.a 
+                href={customLink}
+                target="_blank"
+                rel="noreferrer"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="px-5 py-2.5 bg-white hover:bg-brand-accent hover:text-white text-brand-text rounded-xl border border-brand-border hover:border-brand-accent transition-all duration-300 shadow-sm text-xs font-bold flex items-center gap-2 cursor-pointer"
+              >
+                <LinkIcon size={14} className="text-brand-accent" />
+                <span>پێوەندی دەرەکی / زانیاری زیاتر</span>
+              </motion.a>
+            )}
+
+            <motion.button 
+              onClick={handleCopySectionLink}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="mt-4 px-5 py-2.5 bg-white hover:bg-brand-accent hover:text-white text-brand-text rounded-xl border border-brand-border hover:border-brand-accent transition-all duration-300 shadow-sm text-xs font-bold flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 bg-white hover:bg-brand-accent hover:text-white text-brand-text rounded-xl border border-brand-border hover:border-brand-accent transition-all duration-300 shadow-sm text-xs font-bold flex items-center gap-2 cursor-pointer"
             >
-              <LinkIcon size={14} className="text-brand-accent" />
-              <span>پێوەندی دەرەکی / زانیاری زیاتر</span>
-            </motion.a>
-          )}
+              {copiedSection ? (
+                <>
+                  <Check size={14} className="text-emerald-500" />
+                  <span className="text-emerald-600">بەستەری ئەم بەشە کۆپی کرا!</span>
+                </>
+              ) : (
+                <>
+                  <LinkIcon size={14} className="text-brand-accent" />
+                  <span>کۆپی کردنی بەستەری ئەم بەشە</span>
+                </>
+              )}
+            </motion.button>
+          </div>
           
           <div className="w-16 h-1 bg-brand-accent/20 rounded-full mt-4" />
         </div>
@@ -191,10 +228,39 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
 };
 
 export default function PublicGallery({ pdfList, onView, onAdminClick, settings }: PublicGalleryProps) {
+  const { tag } = useParams<{ tag: string }>();
+  const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Determine target panel tag from route parameter, query parameter, or hash anchor
+    const targetTag = tag || searchParams.get('panel') || window.location.hash.replace('#panel-', '').replace('#', '');
+    
+    if (targetTag && settings) {
+      // Find matching panel in the loaded panels
+      const isAnnouncement = targetTag.toLowerCase() === 'announcement' || targetTag.toLowerCase() === 'eid';
+      const matchingPanel = isAnnouncement || settings.panels?.some(p => p.tag === targetTag && p.isActive);
+      
+      if (matchingPanel) {
+        // Wait a little bit for the DOM to completely render
+        const timer = setTimeout(() => {
+          const element = document.getElementById(`panel-${targetTag}`);
+          if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // Highlight effect - add a subtle pulse animation or flash border
+            element.classList.add('ring-4', 'ring-brand-accent/20');
+            setTimeout(() => {
+              element.classList.remove('ring-4', 'ring-brand-accent/20');
+            }, 3000);
+          }
+        }, 800);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [tag, searchParams, settings]);
 
   const handleCopyLink = (id: string) => {
     const url = `${window.location.origin}/p/${id}`;
@@ -387,6 +453,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       {/* Announcement Showcase Section */}
       {settings?.showAnnouncement && (
         <PanelSection 
+          tag="announcement"
           title={settings.announcementTitle}
           text={settings.announcementText}
           color={settings.announcementColor}
@@ -401,6 +468,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       {settings?.panels?.filter(p => p.isActive).map(panel => (
         <PanelSection 
           key={panel.id}
+          tag={panel.tag}
           title={panel.title}
           text={panel.text}
           color={panel.color}

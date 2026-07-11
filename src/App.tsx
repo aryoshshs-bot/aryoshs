@@ -112,6 +112,15 @@ function MainContent() {
             onAdminClick={() => navigate('/login')} 
           />
         } />
+
+        <Route path="/panel/:tag" element={
+          <PublicGallery 
+            pdfList={pdfs} 
+            settings={settings}
+            onView={(pdf) => navigate(`/package/${pdf.id}`)} 
+            onAdminClick={() => navigate('/login')} 
+          />
+        } />
         
         <Route path="/package/:id" element={
           <>
