@@ -13,7 +13,8 @@
         "size": { "type": "number" },
         "authorId": { "type": "string" },
         "isEidPackage": { "type": "boolean" },
-        "panelTag": { "type": "string", "description": "Tag to associate with a specific UI panel" }
+        "panelTag": { "type": "string", "description": "Tag to associate with a specific UI panel" },
+        "views": { "type": "number", "description": "View count for the package" }
       },
       "required": ["id", "title", "url", "uploadDate", "authorId"]
     },
@@ -25,6 +26,7 @@
         "showAnnouncement": { "type": "boolean" },
         "announcementText": { "type": "string" },
         "announcementTitle": { "type": "string" },
+        "announcementLink": { "type": "string", "description": "Optional custom link for the default announcement panel" },
         "panels": {
           "type": "array",
           "items": {
@@ -36,7 +38,8 @@
               "color": { "type": "string" },
               "iconUrl": { "type": "string" },
               "isActive": { "type": "boolean" },
-              "tag": { "type": "string" }
+              "tag": { "type": "string" },
+              "customLink": { "type": "string", "description": "Optional custom external link for this specific panel" }
             }
           }
         }

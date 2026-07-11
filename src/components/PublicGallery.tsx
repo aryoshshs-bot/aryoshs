@@ -38,10 +38,11 @@ interface PanelSectionProps {
   iconUrl?: string;
   pdfs: PDFMetadata[];
   onView: (pdf: PDFMetadata) => void;
+  customLink?: string;
 }
 
 // Highly polished, modern Showcase Panel with improved legibility
-const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl, pdfs, onView }) => {
+const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl, pdfs, onView, customLink }) => {
   const brandColor = color || '#D97706';
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -98,8 +99,22 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
           <h2 className="text-2xl md:text-5xl font-sans font-bold tracking-tight text-brand-text mb-4 leading-tight max-w-3xl">
             {text}
           </h2>
+
+          {customLink && (
+            <motion.a 
+              href={customLink}
+              target="_blank"
+              rel="noreferrer"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="mt-4 px-5 py-2.5 bg-white hover:bg-brand-accent hover:text-white text-brand-text rounded-xl border border-brand-border hover:border-brand-accent transition-all duration-300 shadow-sm text-xs font-bold flex items-center gap-2 cursor-pointer"
+            >
+              <LinkIcon size={14} className="text-brand-accent" />
+              <span>پێوەندی دەرەکی / زانیاری زیاتر</span>
+            </motion.a>
+          )}
           
-          <div className="w-16 h-1 bg-brand-accent/20 rounded-full mt-2" />
+          <div className="w-16 h-1 bg-brand-accent/20 rounded-full mt-4" />
         </div>
 
         {pdfs.length > 0 ? (
@@ -113,6 +128,12 @@ const PanelSection: React.FC<PanelSectionProps> = ({ title, text, color, iconUrl
                 {/* Airplane dynamic watermark on hover */}
                 <div className="absolute -top-6 -right-6 p-4 opacity-5 group-hover/card:opacity-10 group-hover/card:scale-110 transition-all duration-500 pointer-events-none">
                   <Plane size={90} className="-rotate-12 text-brand-text" />
+                </div>
+
+                {/* Views count badge */}
+                <div className="absolute top-4 left-4 flex items-center gap-1 bg-brand-surface border border-brand-border px-2 py-1 rounded-lg text-[10px] font-bold text-brand-muted/80 z-10">
+                  <Eye size={12} className="text-brand-accent" />
+                  <span>{pdf.views || 0}</span>
                 </div>
                 
                 {/* Elegant icon bubble */}
@@ -372,6 +393,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
           iconUrl={settings.announcementIconUrl}
           pdfs={pdfList.filter(p => p.isEidPackage)}
           onView={onView}
+          customLink={settings.announcementLink}
         />
       )}
 
@@ -385,6 +407,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
           iconUrl={panel.iconUrl}
           pdfs={pdfList.filter(p => p.panelTag === panel.tag)}
           onView={onView}
+          customLink={panel.customLink}
         />
       ))}
 
@@ -470,10 +493,16 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                               بەش: {matchingPanel.title}
                             </span>
                           )}
-                          <span className="text-[10px] text-brand-muted/70 flex items-center gap-1">
-                            <Calendar size={10} />
-                            بارکراوە: {new Date(pdf.uploadDate).toLocaleDateString('ku-Ar', { year: 'numeric', month: 'short', day: 'numeric' })}
-                          </span>
+                          <div className="flex items-center gap-3 text-[10px] text-brand-muted/70">
+                            <span className="flex items-center gap-1">
+                              <Calendar size={11} />
+                              {new Date(pdf.uploadDate).toLocaleDateString('ku-Ar', { year: 'numeric', month: 'short', day: 'numeric' })}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Eye size={11} className="text-brand-accent" />
+                              {pdf.views || 0} بینین
+                            </span>
+                          </div>
                         </div>
                         
                         <div className="mt-auto w-full flex gap-2 pt-2">
@@ -534,6 +563,10 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                                 ئۆفەری تایبەت
                               </span>
                             )}
+                            <span className="text-[10px] text-brand-muted/70 flex items-center gap-1">
+                              <Eye size={11} className="text-brand-accent" />
+                              <span>{pdf.views || 0} بینین</span>
+                            </span>
                           </div>
                         </div>
                       </div>

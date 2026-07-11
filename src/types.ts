@@ -16,6 +16,7 @@ export interface PDFMetadata {
   adultPrice?: number;
   childPrice?: number;
   currency?: string;
+  views?: number; // View count for each package
 }
 
 export interface User {
@@ -32,6 +33,7 @@ export interface Panel {
   iconUrl?: string;
   isActive: boolean;
   tag: string;
+  customLink?: string; // Custom external link for this specific panel
 }
 
 export interface AppSettings {
@@ -40,5 +42,6 @@ export interface AppSettings {
   announcementTitle: string;
   announcementColor?: string;
   announcementIconUrl?: string;
+  announcementLink?: string; // Optional custom link for default announcement/Eid panel
   panels?: Panel[];
 }

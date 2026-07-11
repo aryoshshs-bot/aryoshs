@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PDFMetadata } from '../types';
+import { packageService } from '../lib/packageService';
 
 // Set up the worker for PDF.js
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
@@ -35,6 +36,14 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
   const [numPages, setNumPages] = useState<number | null>(null);
   const [scale, setScale] = useState(1.0);
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (pdf && pdf.id) {
+      packageService.incrementViews(pdf.id).catch((err) => {
+        console.error('Error incrementing views:', err);
+      });
+    }
+  }, [pdf?.id]);
 
   const isExternal = !url.includes('firebasestorage.googleapis.com');
   

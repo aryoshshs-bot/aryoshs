@@ -362,6 +362,12 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     </div>
                     
                     <h3 className="font-bold truncate text-lg text-brand-text mb-4 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
+
+                    {/* Views Count Badge */}
+                    <div className="mb-3 flex items-center gap-1.5 px-2.5 py-1 rounded bg-brand-surface border border-brand-border text-xs font-bold text-brand-muted">
+                      <Eye size={14} className="text-brand-accent" />
+                      <span>{pdf.views || 0} بینین</span>
+                    </div>
                     
                     {pdf.panelTag && (
                       <div className="mb-3">
@@ -821,6 +827,16 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                       className="w-full bg-white border border-brand-border rounded-lg px-4 py-2 text-sm font-bold focus:border-brand-accent outline-none h-16 resize-none"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">بەستەری تایبەتی دەرەکی (کۆنترۆڵکردنی لینک)</label>
+                    <input 
+                      type="url"
+                      placeholder="https://..."
+                      value={localSettings.announcementLink || ''}
+                      onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementLink: e.target.value }))}
+                      className="w-full bg-white border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
+                    />
+                  </div>
                 </div>
 
                 {/* Additional Panels */}
@@ -906,6 +922,17 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                           className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
                         />
                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">بەستەری تایبەتی دەرەکی (کۆنترۆڵکردنی لینک)</label>
+                      <input 
+                        type="url"
+                        placeholder="https://..."
+                        value={panel.customLink || ''}
+                        onChange={(e) => updatePanel(panel.id, { customLink: e.target.value })}
+                        className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
+                      />
                     </div>
                   </motion.div>
                 ))}

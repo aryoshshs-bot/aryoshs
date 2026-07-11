@@ -10,7 +10,9 @@ import {
   orderBy, 
   onSnapshot,
   setDoc,
-  getDoc
+  getDoc,
+  updateDoc,
+  increment
 } from 'firebase/firestore';
 
 enum OperationType {
@@ -77,6 +79,17 @@ export const packageService = {
       return pkg;
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `${COLLECTION_NAME}/${pkg.id}`);
+    }
+  },
+
+  incrementViews: async (id: string) => {
+    try {
+      const docRef = doc(db, COLLECTION_NAME, id);
+      await updateDoc(docRef, {
+        views: increment(1)
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${COLLECTION_NAME}/${COLLECTION_NAME}/${id}/views`);
     }
   },
 
