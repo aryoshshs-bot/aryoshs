@@ -45,7 +45,7 @@ interface PanelSectionProps {
 
 // Highly polished, modern Showcase Panel with improved legibility
 const PanelSection: React.FC<PanelSectionProps> = ({ tag, title, text, color, iconUrl, pdfs, onView, customLink }) => {
-  const brandColor = color || '#D97706';
+  const brandColor = color || '#122E1F';
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedSection, setCopiedSection] = useState(false);
 
@@ -304,28 +304,28 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
     <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white" dir="rtl">
       
       {/* Modern High-contrast Navigation Header */}
-      <nav className="fixed top-0 w-full bg-white/90 backdrop-blur-md py-4 md:py-5 z-40 border-b border-brand-border flex justify-between items-center px-6 md:px-16 shadow-sm">
+      <nav className="fixed top-0 w-full bg-[#122E1F]/95 backdrop-blur-md py-3.5 md:py-4 z-40 border-b border-[#D4AF37]/30 flex justify-between items-center px-6 md:px-16 shadow-lg">
         <div className="flex items-center gap-4">
           <img 
             src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
             alt="لوگۆی کۆچ تراڤڵ" 
-            className="h-10 md:h-12 w-auto object-contain transition-all hover:scale-105"
+            className="h-10 md:h-12 w-auto object-contain transition-all hover:scale-105 filter drop-shadow"
             referrerPolicy="no-referrer"
           />
-          <div className="flex flex-col border-r border-brand-border/80 pr-4">
-            <span className="font-sans text-lg md:text-xl leading-none text-brand-text font-extrabold tracking-tight">کۆچ تراڤڵ</span>
-            <span className="text-[9px] text-brand-accent font-bold tracking-widest mt-1 uppercase">COACH TRAVEL CO.</span>
+          <div className="flex flex-col border-r border-[#D4AF37]/40 pr-4">
+            <span className="font-sans text-lg md:text-xl leading-none text-white font-extrabold tracking-tight">کۆچ تراڤڵ</span>
+            <span className="text-[9px] text-[#D4AF37] font-bold tracking-widest mt-1 uppercase">COACH TRAVEL CO.</span>
           </div>
         </div>
         
         <div className="flex items-center gap-4">
-          <div className="hidden lg:flex items-center gap-2 bg-emerald-50 border border-emerald-100 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-700">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="hidden lg:flex items-center gap-2 bg-[#1B402B] border border-[#D4AF37]/30 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#F5DF97]">
+            <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
             <span>سیستەم چالاکە</span>
           </div>
           <button 
             onClick={onAdminClick}
-            className="px-5 py-2.5 bg-brand-surface border border-brand-border text-brand-text hover:bg-brand-text hover:text-white hover:border-brand-text text-xs font-bold tracking-wider rounded-xl transition-all duration-300 active:scale-95 shadow-sm cursor-pointer"
+            className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-xs font-bold tracking-wider rounded-xl transition-all duration-300 active:scale-95 shadow-md cursor-pointer"
           >
             چوونەژوورەوەی ئەدمین
           </button>
@@ -333,9 +333,9 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       </nav>
 
       {/* Hero Header Presentation */}
-      <section className="relative pt-32 pb-16 md:pt-44 md:pb-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-brand-surface to-brand-bg border-b border-brand-border">
+      <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#122E1F] via-[#1B402B] to-brand-bg text-white border-b border-[#D4AF37]/20">
         {/* Abstract background flight paths */}
-        <div className="absolute top-1/4 left-10 text-brand-accent/5 rotate-45 pointer-events-none hidden md:block">
+        <div className="absolute top-1/4 left-10 text-[#D4AF37]/10 rotate-45 pointer-events-none hidden md:block">
           <Plane size={350} />
         </div>
         
@@ -343,26 +343,57 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 bg-brand-accent/10 text-brand-accent px-4 py-1.5 rounded-full text-xs font-black mb-6 border border-brand-accent/20"
+            className="inline-flex items-center gap-2 bg-[#D4AF37]/15 text-[#F5DF97] px-4 py-1.5 rounded-full text-xs font-black mb-6 border border-[#D4AF37]/30"
           >
-            <Sparkles size={12} className="animate-pulse" />
+            <Sparkles size={12} className="animate-pulse text-[#D4AF37]" />
             باشترین بریکاری گەشتوگوزار لە عێراق
           </motion.div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1, duration: 0.6 }}
-            className="font-sans font-extrabold text-3xl sm:text-5xl md:text-6xl text-brand-text mb-6 leading-tight tracking-tight max-w-4xl"
+          {/* Official Coach Travel Co. Package Banner (Identical to Official Package PDF Banners) */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
+            className="w-full coach-banner-bg text-white relative overflow-hidden rounded-2xl shadow-2xl border-2 border-[#D4AF37] my-4 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6"
           >
-            دۆزینەوەی گەشتە نایابەکان بە ئاسانی
-          </motion.h1>
+            {/* Gold flight curves decoration */}
+            <div className="absolute -bottom-10 left-0 right-0 h-16 border-t-2 border-b-2 border-[#D4AF37]/30 rounded-[100%] pointer-events-none" />
+
+            {/* Left: Crescent Moon & Plane Logo */}
+            <div className="flex items-center gap-4 relative z-10">
+              <div className="relative w-16 h-16 md:w-20 md:h-20 flex flex-col items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#0d2217] shadow-xl shrink-0">
+                <Plane className="text-[#D4AF37] -rotate-12 mb-0.5" size={28} />
+                <span className="text-[9px] font-bold text-[#E5C158] uppercase tracking-tighter">COACH</span>
+              </div>
+              <div className="flex flex-col text-right">
+                <span className="text-sm text-[#D4AF37] font-bold tracking-widest uppercase">COACH TRAVEL CO.</span>
+                <span className="text-xs text-emerald-100/80 font-medium">کۆمپانیای گەشتیاری نێودەوڵەتی</span>
+              </div>
+            </div>
+
+            {/* Center: "Coach Travel" in elegant script / serif font */}
+            <div className="text-center relative z-10">
+              <h2 className="font-serif italic text-3xl sm:text-4xl md:text-5xl font-bold tracking-wide text-white drop-shadow-[0_2px_12px_rgba(212,175,55,0.4)]">
+                Coach Travel
+              </h2>
+            </div>
+
+            {/* Right: Kurdish calligraphy title */}
+            <div className="text-center md:text-left relative z-10">
+              <h3 className="font-sans font-bold text-2xl md:text-3xl text-[#F5DF97] leading-snug drop-shadow">
+                کۆمپانیای کۆچ تراڤڵ
+              </h3>
+              <p className="text-xs md:text-sm text-[#D4AF37] font-bold tracking-wide">
+                بۆ گەشت و گوزار
+              </p>
+            </div>
+          </motion.div>
 
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
-            className="text-brand-muted text-sm sm:text-base md:text-lg max-w-2xl font-medium leading-relaxed mb-10"
+            className="text-emerald-100/90 text-sm sm:text-base md:text-lg max-w-2xl font-medium leading-relaxed my-6"
           >
             لەم پلاتفۆرمەدا دەتوانیت سەرجەم پرۆگرام و پاکێجە گەشتیارییەکانی کۆمپانیای کۆچ تراڤڵ لە فۆرماتی PDF ببینی و دایبگریت بۆ گەشتە نێودەوڵەتی و ناوخۆییەکان.
           </motion.p>
@@ -372,7 +403,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
-            className="w-full max-w-3xl bg-white border border-brand-border rounded-2xl p-4 md:p-5 shadow-xl flex flex-col gap-4 text-right"
+            className="w-full max-w-3xl bg-white text-brand-text border-2 border-[#D4AF37]/40 rounded-2xl p-4 md:p-5 shadow-2xl flex flex-col gap-4 text-right"
           >
             {/* Search Input Box */}
             <div className="relative w-full">
@@ -541,13 +572,13 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                         
                         {/* Special offer badge */}
                         {pdf.isEidPackage && (
-                          <span className="absolute top-4 right-4 bg-amber-500 text-white text-[9px] font-black uppercase px-2.5 py-1 rounded-full shadow-sm">
+                          <span className="absolute top-4 right-4 bg-[#122E1F] text-[#D4AF37] border border-[#D4AF37]/40 text-[9px] font-black uppercase px-2.5 py-1 rounded-full shadow-sm">
                             ئۆفەری تایبەت
                           </span>
                         )}
 
-                        <div className="mb-5 p-4 bg-brand-surface rounded-2xl group-hover/item:bg-brand-accent/10 transition-colors">
-                          <FileText size={28} className="text-brand-accent/70 group-hover/item:text-brand-accent transition-colors" />
+                        <div className="mb-5 p-4 bg-brand-surface rounded-2xl group-hover/item:bg-[#122E1F]/10 transition-colors">
+                          <FileText size={28} className="text-[#CBA135] group-hover/item:text-[#122E1F] transition-colors" />
                         </div>
                         
                         <h3 className="font-bold text-base text-brand-text line-clamp-2 w-full mb-3 min-h-[2.5rem] leading-snug" title={pdf.title}>
@@ -557,7 +588,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                         {/* Metadata Row */}
                         <div className="w-full flex flex-col gap-2 items-center justify-center mb-6 mt-2">
                           {matchingPanel && (
-                            <span className="text-[10px] font-bold text-brand-accent bg-brand-accent/5 px-2.5 py-1 rounded-md border border-brand-accent/10">
+                            <span className="text-[10px] font-bold text-[#122E1F] bg-[#122E1F]/5 px-2.5 py-1 rounded-md border border-[#122E1F]/15">
                               بەش: {matchingPanel.title}
                             </span>
                           )}
@@ -567,7 +598,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                               {new Date(pdf.uploadDate).toLocaleDateString('ku-Ar', { year: 'numeric', month: 'short', day: 'numeric' })}
                             </span>
                             <span className="flex items-center gap-1">
-                              <Eye size={11} className="text-brand-accent" />
+                              <Eye size={11} className="text-[#CBA135]" />
                               {pdf.views || 0} بینین
                             </span>
                           </div>
@@ -576,9 +607,9 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                         <div className="mt-auto w-full flex gap-2 pt-2">
                           <button 
                             onClick={() => onView(pdf)}
-                            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-brand-surface group-hover/item:bg-brand-accent group-hover/item:text-white border border-brand-border rounded-xl text-xs font-black transition-all cursor-pointer hover:shadow-sm"
+                            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#122E1F] hover:bg-[#1B402B] text-white rounded-xl text-xs font-black transition-all cursor-pointer shadow-md hover:shadow-lg"
                           >
-                            <Eye size={14} />
+                            <Eye size={14} className="text-[#D4AF37]" />
                             بینینی گەشت
                           </button>
                           <button
