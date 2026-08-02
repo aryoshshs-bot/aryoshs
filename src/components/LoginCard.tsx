@@ -25,74 +25,88 @@ export default function LoginCard({ onLogin }: LoginCardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg flex items-center justify-center p-6 selection:bg-brand-accent selection:text-white relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-accent/5 blur-[120px] rounded-full pointer-events-none" />
+    <div className="min-h-screen coach-banner-bg flex items-center justify-center p-6 selection:bg-[#D4AF37] selection:text-black relative overflow-hidden text-right" dir="rtl">
+      {/* Background radial gold glow decoration */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#D4AF37]/10 blur-[130px] rounded-full pointer-events-none" />
+      <div className="absolute top-10 right-10 text-[#D4AF37]/10 rotate-12 pointer-events-none hidden md:block">
+        <Plane size={240} />
+      </div>
       
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md px-4 relative z-10"
       >
-        <div className="bg-white rounded-2xl p-8 md:p-12 text-brand-text shadow-2xl border border-brand-border">
-          <div className="flex flex-col items-center mb-10 md:mb-12">
-            <div className="mb-6 md:mb-8 relative">
+        <div className="bg-[#122E1F] rounded-3xl p-8 md:p-12 text-white shadow-2xl border-2 border-[#D4AF37]/40 relative overflow-hidden">
+          {/* Subtle gold line accents */}
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
+          
+          <div className="flex flex-col items-center mb-8 md:mb-10">
+            <div className="mb-6 relative">
               <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5 }}
+                className="p-3 bg-[#0d2217] rounded-2xl border border-[#D4AF37]/30 shadow-xl"
               >
                 <img 
                   src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
                   alt="لوگۆی کۆچ تراڤڵ" 
-                  className="h-20 md:h-28 w-auto object-contain"
+                  className="h-16 md:h-20 w-auto object-contain filter drop-shadow"
                   referrerPolicy="no-referrer"
                 />
               </motion.div>
             </div>
-            <h1 className="text-3xl md:text-4xl font-sans font-bold tracking-tighter text-brand-text text-center uppercase">کۆچ تراڤڵ</h1>
-            <p className="text-[10px] md:text-xs font-sans font-bold opacity-40 uppercase tracking-normal mt-2 md:mt-3">پۆرتاڵی جێبەجێکردن</p>
+            
+            <h1 className="text-2xl md:text-3xl font-sans font-extrabold tracking-tight text-[#F5DF97] text-center">
+              کۆچ تراڤڵ
+            </h1>
+            <p className="text-[10px] md:text-xs font-sans font-bold text-[#D4AF37] tracking-widest mt-1.5 uppercase">
+              COACH TRAVEL CO. • پۆرتاڵی جێبەجێکردن
+            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="space-y-3">
-              <label className="text-xs font-sans font-bold opacity-40 uppercase tracking-normal mr-1">وشەی نهێنی چوونەژوورەوە</label>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-2.5">
+              <label className="text-xs font-sans font-bold text-emerald-100/80 mr-1">
+                وشەی نهێنی چوونەژوورەوە
+              </label>
               <div className="relative group">
                  <input 
                     type="password" 
-                    placeholder="وشەی نهێنی لێرە بنووسە..." 
+                    placeholder="وشەی نهێنی بنووسە..." 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-brand-surface border border-brand-border rounded-lg px-6 py-5 text-base font-sans font-bold focus:outline-none focus:border-brand-accent/50 transition-all text-brand-text placeholder:text-brand-muted/20"
+                    className="w-full bg-[#0d2217] border-2 border-[#D4AF37]/30 rounded-xl px-5 py-4 text-base font-sans font-bold focus:outline-none focus:border-[#D4AF37] transition-all text-white placeholder:text-emerald-100/30"
                   />
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 opacity-20 group-focus-within:opacity-100 transition-opacity text-brand-accent">
-                    <ShieldCheck size={22} />
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#D4AF37]">
+                    <ShieldCheck size={20} />
                   </div>
               </div>
             </div>
 
             <button 
               type="submit"
-              className="w-full bg-brand-accent hover:bg-brand-accent-hover text-white py-5 rounded-lg font-bold text-sm uppercase tracking-normal shadow-xl shadow-amber-900/10 active:scale-[0.98] transition-all flex items-center justify-center gap-3 group"
+              className="w-full bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] py-4 rounded-xl font-extrabold text-sm uppercase tracking-wide shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-3 cursor-pointer"
             >
               {isLoading ? (
                 <Loader2 className="animate-spin" size={20} />
               ) : (
                 <>
-                  بچۆ ژوورەوە
-                  <ArrowRight size={20} className="group-hover:-translate-x-1 transition-transform rotate-180" />
+                  <span>چوونەژوورەوە</span>
+                  <ArrowRight size={20} className="rotate-180" />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-12 pt-8 border-t border-brand-border flex flex-col items-center gap-5">
-             <div className="flex items-center gap-3">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="text-[10px] font-mono opacity-30 uppercase tracking-normal">سیستەم چالاکە</span>
+          <div className="mt-8 pt-6 border-t border-[#D4AF37]/20 flex flex-col items-center gap-3">
+             <div className="flex items-center gap-2.5 bg-[#1B402B] px-3 py-1 rounded-full border border-[#D4AF37]/20">
+                <div className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
+                <span className="text-[10px] font-bold text-[#F5DF97]">سیستەمی پارێزراو</span>
              </div>
-             <p className="text-[9px] text-center opacity-25 leading-relaxed font-medium uppercase tracking-tighter">
-               ئەم شوێنە پارێزراوە. هەر هەوڵێکی نایاسایی بۆ چوونەژوورەوە تۆمار دەکرێت.
+             <p className="text-[10px] text-center text-emerald-100/60 leading-relaxed font-medium">
+               ئەم شوێنە پارێزراوە. تەنها کەسانی دەسەڵاتدار دەتوانن بچنە ژوورەوە.
              </p>
           </div>
         </div>

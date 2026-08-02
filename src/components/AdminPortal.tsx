@@ -249,50 +249,50 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg text-brand-text font-sans flex flex-col overflow-hidden h-screen focus-within:selection:bg-brand-accent">
+    <div className="min-h-screen bg-brand-bg text-brand-text font-sans flex flex-col overflow-hidden h-screen focus-within:selection:bg-[#D4AF37]">
       {/* Top Navigation Bar */}
-      <nav className="h-16 md:h-20 border-b border-brand-border flex items-center justify-between px-6 md:px-10 bg-white shrink-0 z-20">
+      <nav className="h-16 md:h-20 border-b border-[#D4AF37]/30 flex items-center justify-between px-6 md:px-10 bg-[#122E1F] text-white shrink-0 z-20 shadow-md">
         <div className="flex items-center gap-4 md:gap-6">
           <img 
             src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
             alt="لوگۆی کۆچ تراڤڵ" 
-            className="h-8 md:h-12 w-auto object-contain"
+            className="h-8 md:h-12 w-auto object-contain filter drop-shadow"
             referrerPolicy="no-referrer"
           />
-          <span className="font-sans text-lg md:text-2xl tracking-tight font-bold text-brand-text uppercase border-r border-brand-border pr-4 md:pr-6">پۆرتاڵی ئەدمین</span>
+          <span className="font-sans text-lg md:text-2xl tracking-tight font-extrabold text-[#F5DF97] uppercase border-r border-[#D4AF37]/30 pr-4 md:pr-6">پۆرتاڵی ئەدمین</span>
         </div>
         <div className="flex items-center gap-4 md:gap-8 text-xs md:text-base font-bold">
-          <span className="hidden sm:flex opacity-60 items-center gap-3">
-            دۆخی سیستەم: <span className="text-emerald-600 font-bold">چالاکە</span>
+          <span className="hidden sm:flex text-emerald-100/80 items-center gap-3">
+            دۆخی سیستەم: <span className="text-[#D4AF37] font-extrabold">چالاکە</span>
           </span>
-          <div className="h-5 md:h-6 w-[1px] bg-brand-border hidden sm:block"></div>
+          <div className="h-5 md:h-6 w-[1px] bg-[#D4AF37]/30 hidden sm:block"></div>
           <div className="flex items-center gap-2 md:gap-3">
-            <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-brand-surface flex items-center justify-center border border-brand-border">
-               <UserIcon size={14} className="text-brand-accent sm:w-4 sm:h-4 md:w-4 md:h-4" />
+            <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-[#1B402B] flex items-center justify-center border border-[#D4AF37]/30">
+               <UserIcon size={14} className="text-[#D4AF37] sm:w-4 sm:h-4 md:w-4 md:h-4" />
             </div>
-            <span className="font-bold text-xs md:text-sm opacity-80 uppercase tracking-normal font-sans truncate max-w-[80px] sm:max-w-none">بەڕێوەبەر</span>
+            <span className="font-extrabold text-xs md:text-sm text-[#F5DF97] uppercase tracking-normal font-sans truncate max-w-[80px] sm:max-w-none">بەڕێوەبەر</span>
           </div>
         </div>
       </nav>
 
       <div className="flex-1 flex overflow-hidden text-right" dir="rtl">
         {/* Sidebar Navigation */}
-        <aside className="w-20 md:w-72 border-l border-brand-border bg-brand-surface p-4 md:p-8 flex flex-col gap-6 md:gap-10 shrink-0">
+        <aside className="w-20 md:w-72 border-l border-[#D4AF37]/20 bg-[#122E1F] text-white p-4 md:p-8 flex flex-col gap-6 md:gap-10 shrink-0">
           <div>
-            <p className="hidden md:block text-xs uppercase tracking-normal text-brand-muted mb-6 font-sans font-bold">بەڕێوەبردن</p>
+            <p className="hidden md:block text-xs uppercase tracking-normal text-[#D4AF37] mb-6 font-sans font-bold">بەڕێوەبردن</p>
             <ul className="space-y-3">
-              <li className="bg-white border border-brand-border px-3 py-3 md:px-5 md:py-3.5 rounded-xl text-brand-accent flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest shadow-sm">
-                <Database size={20} className="md:w-5 md:h-5" />
+              <li className="bg-[#1B402B] border border-[#D4AF37]/40 px-3 py-3 md:px-5 md:py-3.5 rounded-xl text-[#F5DF97] flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-wide shadow-sm">
+                <Database size={20} className="md:w-5 md:h-5 text-[#D4AF37]" />
                 <span className="hidden md:block">بەڵگەنامەکان</span>
               </li>
               <li 
                 onClick={handleOpenSettings}
-                className="px-3 py-3 md:px-5 md:py-3.5 rounded-xl hover:bg-white/50 cursor-pointer flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-normal transition-all"
+                className="px-3 py-3 md:px-5 md:py-3.5 rounded-xl hover:bg-[#1B402B] text-emerald-100/90 hover:text-white cursor-pointer flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-normal transition-all"
               >
-                <Plus size={20} className="md:w-5 md:h-5 text-brand-accent" />
+                <Plus size={20} className="md:w-5 md:h-5 text-[#D4AF37]" />
                 <span className="hidden md:block">پانێڵەکان</span>
               </li>
-              <li className="px-3 py-3 md:px-5 md:py-3 opacity-40 hover:opacity-80 cursor-not-allowed flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest">
+              <li className="px-3 py-3 md:px-5 md:py-3 opacity-40 flex items-center justify-center md:justify-start gap-4 text-sm font-bold uppercase tracking-widest text-emerald-100">
                 <Lock size={20} className="md:w-5 md:h-5" />
                 <span className="hidden md:block">ئاسایش</span>
               </li>
@@ -300,13 +300,13 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
           </div>
           
           <div className="hidden md:block">
-            <p className="text-xs uppercase tracking-[0.2em] text-brand-muted mb-6 font-sans font-bold">دۆخی بنکەدراوە</p>
-            <div className="px-5">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#D4AF37] mb-4 font-sans font-bold">دۆخی بنکەدراوە</p>
+            <div className="px-4 py-3 bg-[#1B402B]/60 rounded-xl border border-[#D4AF37]/20">
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                <span className="text-xs opacity-60 font-bold uppercase tracking-widest">Cloud Database: Online</span>
+                <div className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse"></div>
+                <span className="text-xs text-[#F5DF97] font-bold uppercase tracking-wide">Cloud Database: Online</span>
               </div>
-              <p className="text-[10px] mt-3 opacity-30 font-bold leading-relaxed mr-1">
+              <p className="text-[10px] mt-2 text-emerald-100/70 font-bold leading-relaxed">
                 پاکێجەکان لەسەر بنکەدراوەی هەوری (Firebase) پاشەکەوت دەکرێن.
               </p>
             </div>
@@ -315,7 +315,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
           <div className="mt-auto">
             <button 
               onClick={onLogout}
-              className="w-full border border-brand-border text-brand-muted bg-white p-3 md:px-5 md:py-4 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-brand-surface transition-all flex items-center justify-center gap-3 shadow-sm"
+              className="w-full border border-[#D4AF37]/30 text-[#F5DF97] bg-[#1B402B] p-3 md:px-5 md:py-3.5 rounded-xl text-xs font-bold uppercase tracking-wide hover:bg-[#D4AF37] hover:text-[#0d2217] transition-all flex items-center justify-center gap-3 shadow-md cursor-pointer"
               title="دەرچوون"
             >
               <LogOut size={20} className="md:w-[18px] md:h-[18px] rotate-180" />
@@ -325,19 +325,19 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 p-5 md:p-10 bg-white overflow-auto relative">
+        <main className="flex-1 p-5 md:p-10 bg-[#F4F7F5] overflow-auto relative">
           <div className="max-w-6xl mx-auto">
             <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 md:gap-8 mb-8 md:mb-12">
               <div className="text-right">
-                <h1 className="text-2xl md:text-5xl font-sans font-bold tracking-tighter mb-2 md:mb-3 text-brand-text uppercase">بەڕێوەبردنی پاکێجەکان</h1>
-                <p className="text-sm md:text-base text-brand-muted font-bold opacity-50">بڵاوکردنەوەی خشتەی گەشتە نوێیەکان</p>
+                <h1 className="text-2xl md:text-4xl font-sans font-extrabold tracking-tight mb-2 text-[#0F2218] uppercase">بەڕێوەبردنی پاکێجەکان</h1>
+                <p className="text-sm md:text-base text-emerald-900/70 font-bold">بڵاوکردنەوەی خشتەی گەشتە نوێیەکان</p>
               </div>
               
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 md:gap-5 w-full md:w-auto">
                 <button 
                   onClick={handleAddPackageClick}
                   disabled={isUploading}
-                  className="bg-brand-accent hover:bg-brand-accent-hover text-white px-6 py-3 md:px-8 md:py-3.5 rounded-lg font-bold text-xs md:text-sm uppercase tracking-widest flex items-center justify-center gap-2 md:gap-3 shadow-lg shadow-amber-900/40 transition-all active:scale-95 disabled:opacity-50"
+                  className="bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] px-6 py-3.5 md:px-8 md:py-4 rounded-xl font-extrabold text-xs md:text-sm uppercase tracking-wide flex items-center justify-center gap-2 md:gap-3 shadow-lg transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
                   {isUploading ? <Upload size={16} className="animate-bounce md:w-[18px] md:h-[18px]" /> : <Plus size={16} className="md:w-[18px] md:h-[18px]" />}
                   <span className="whitespace-nowrap">{isUploading ? 'خەریکی پاشەکەوتکردنە...' : 'زیادکردنی پاکێج'}</span>
@@ -355,65 +355,59 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="group bg-white border border-brand-border rounded-2xl p-6 hover:border-brand-accent/30 hover:shadow-2xl hover:shadow-amber-900/5 transition-all cursor-default flex flex-col items-center justify-center text-center min-h-[300px]"
+                    className="group bg-white border-2 border-[#122E1F]/10 rounded-2xl p-6 hover:border-[#D4AF37] hover:shadow-2xl transition-all cursor-default flex flex-col items-center justify-center text-center min-h-[300px] relative overflow-hidden"
                   >
-                    <div className="mb-4 p-4 bg-brand-surface rounded-full group-hover:bg-brand-accent/10 transition-colors">
-                      <FileText size={40} className="text-brand-accent opacity-20 group-hover:opacity-85 transition-all" />
+                    <div className="mb-4 p-4 bg-[#F4F7F5] rounded-2xl group-hover:bg-[#122E1F]/10 transition-colors">
+                      <FileText size={38} className="text-[#CBA135] group-hover:text-[#122E1F] transition-all" />
                     </div>
                     
-                    <h3 className="font-bold truncate text-lg text-brand-text mb-4 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
+                    <h3 className="font-extrabold truncate text-lg text-[#0F2218] mb-3 tracking-tight w-full" title={pdf.title}>{pdf.title}</h3>
 
                     {/* Views Count Badge */}
-                    <div className="mb-3 flex items-center gap-1.5 px-2.5 py-1 rounded bg-brand-surface border border-brand-border text-xs font-bold text-brand-muted">
-                      <Eye size={14} className="text-brand-accent" />
+                    <div className="mb-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#122E1F]/5 border border-[#122E1F]/10 text-xs font-bold text-[#122E1F]">
+                      <Eye size={14} className="text-[#CBA135]" />
                       <span>{pdf.views || 0} بینین</span>
                     </div>
                     
                     {pdf.panelTag && (
                       <div className="mb-3">
-                        <span className="text-[9px] font-semibold text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded border border-sky-100">
+                        <span className="text-[10px] font-bold text-[#122E1F] bg-[#D4AF37]/20 px-2.5 py-1 rounded-md border border-[#D4AF37]/30">
                           بەش: {pdf.panelTag}
                         </span>
                       </div>
                     )}
                     
                     {pdf.isEidPackage && (
-                      <div className="mb-4 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-normal border"
-                        style={{ 
-                          backgroundColor: `${settings?.announcementColor}15` || '#ffe4e6', 
-                          color: settings?.announcementColor || '#e11d48',
-                          borderColor: `${settings?.announcementColor}30` || '#fecdd3'
-                        }}
-                      >
+                      <div className="mb-4 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-normal border border-[#D4AF37]/40 bg-[#122E1F] text-[#D4AF37]">
                         {settings?.announcementTitle || 'پاکێجی تایبەت'}
                       </div>
                     )}
                     
-                    <div className="flex items-center justify-center gap-2 w-full mt-auto">
+                    <div className="flex items-center justify-center gap-2 w-full mt-auto pt-3 border-t border-[#122E1F]/10">
                        <button 
                         onClick={() => onView(pdf)}
-                        className="p-2.5 bg-brand-surface hover:bg-brand-accent hover:text-white rounded-xl border border-brand-border transition-all text-brand-accent shadow-sm cursor-pointer"
+                        className="p-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-white rounded-xl border border-[#D4AF37]/30 transition-all shadow-sm cursor-pointer"
                         title="بینین"
                        >
-                        <Eye size={18} />
+                        <Eye size={18} className="text-[#D4AF37]" />
                        </button>
                        <button 
                         onClick={() => handleEditClick(pdf)}
-                        className="p-2.5 bg-brand-surface hover:bg-blue-600 hover:text-white hover:border-blue-600 rounded-xl border border-brand-border transition-all text-blue-600 shadow-sm cursor-pointer"
+                        className="p-2.5 bg-[#F4F7F5] hover:bg-[#122E1F] hover:text-white rounded-xl border border-[#122E1F]/15 transition-all text-[#122E1F] shadow-sm cursor-pointer"
                         title="دەستکاریکردنی نرخ"
                        >
                         <EditIcon size={18} />
                        </button>
                        <button 
                         onClick={() => handleCopyLink(pdf.id)}
-                        className="p-2.5 bg-brand-surface hover:bg-brand-accent hover:text-white rounded-xl border border-brand-border transition-all text-brand-accent shadow-sm cursor-pointer"
+                        className="p-2.5 bg-[#F4F7F5] hover:bg-[#122E1F] hover:text-white rounded-xl border border-[#122E1F]/15 transition-all text-[#122E1F] shadow-sm cursor-pointer"
                         title="کۆپی لینکی پاکێج"
                        >
-                        {copyingId === pdf.id ? <Check size={18} /> : <LinkIcon size={18} />}
+                        {copyingId === pdf.id ? <Check size={18} className="text-emerald-600" /> : <LinkIcon size={18} />}
                        </button>
                        <button 
                         onClick={() => setShowDeleteModal(pdf.id)}
-                        className="p-2.5 bg-brand-surface hover:bg-rose-500 hover:text-white rounded-xl border border-brand-border transition-all text-brand-muted hover:border-rose-500 shadow-sm cursor-pointer"
+                        className="p-2.5 bg-rose-50 hover:bg-rose-600 hover:text-white rounded-xl border border-rose-200 transition-all text-rose-600 shadow-sm cursor-pointer"
                         title="سڕینەوە"
                        >
                         <Trash2 size={18} />
@@ -423,9 +417,9 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 ))}
 
                 {pdfList.length === 0 && !isUploading && (
-                  <div className="col-span-full py-32 border-2 border-dashed border-brand-border rounded-3xl flex flex-col items-center justify-center bg-brand-surface/50">
-                    <Database size={64} className="mb-6 text-brand-muted opacity-10" />
-                    <p className="text-xs uppercase tracking-[0.3em] font-sans text-brand-muted/40 font-bold">پێڕستی پاکێجەکان بەتاڵە</p>
+                  <div className="col-span-full py-28 border-2 border-dashed border-[#122E1F]/20 rounded-3xl flex flex-col items-center justify-center bg-white">
+                    <Database size={56} className="mb-4 text-[#122E1F] opacity-20" />
+                    <p className="text-xs uppercase tracking-wide font-sans text-[#122E1F]/60 font-extrabold">پێڕستی پاکێجەکان بەتاڵە</p>
                   </div>
                 )}
               </AnimatePresence>

@@ -69,24 +69,24 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
   };
 
   return (
-    <div className="flex flex-col h-full bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white">
+    <div className="flex flex-col h-full bg-brand-bg text-brand-text font-sans selection:bg-[#D4AF37] selection:text-black">
       {/* Header/Controls */}
-      <div className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-brand-border bg-white shrink-0 z-10 shadow-sm">
+      <div className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-[#D4AF37]/30 bg-[#122E1F] text-white shrink-0 z-10 shadow-lg">
         <div className="flex items-center gap-3 md:gap-4">
-          <div className="p-2 bg-brand-accent/10 text-brand-accent rounded hidden lg:block border border-brand-accent/10">
+          <div className="p-2 bg-[#1B402B] text-[#D4AF37] rounded-lg hidden lg:block border border-[#D4AF37]/30">
             <FileText size={20} />
           </div>
-          <div className="flex flex-col">
-            <h2 className="text-xs md:text-sm font-sans font-bold tracking-tight truncate max-w-[150px] sm:max-w-xs md:max-w-md text-brand-text uppercase">
+          <div className="flex flex-col text-right">
+            <h2 className="text-xs md:text-sm font-sans font-extrabold tracking-tight truncate max-w-[150px] sm:max-w-xs md:max-w-md text-[#F5DF97]">
               {title}
             </h2>
             {numPages && !isExternal && (
-              <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-normal font-bold">
+              <span className="text-[8px] md:text-[9px] font-sans text-emerald-100/70 uppercase tracking-normal font-bold">
                 پەڕە {numPages}
               </span>
             )}
             {isExternal && (
-               <span className="text-[8px] md:text-[9px] font-sans opacity-40 uppercase tracking-normal font-bold">بەستەری دەرەکی (External Link)</span>
+               <span className="text-[8px] md:text-[9px] font-sans text-emerald-100/70 uppercase tracking-normal font-bold">بەستەری دەرەکی (External Link)</span>
             )}
           </div>
         </div>
@@ -94,19 +94,19 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
         <div className="flex items-center gap-3 md:gap-5">
           {/* Zoom Controls (Only show for native PDFs) */}
           {!isExternal && (
-            <div className="hidden sm:flex items-center bg-brand-surface rounded border border-brand-border h-9 shadow-sm" dir="ltr">
+            <div className="hidden sm:flex items-center bg-[#1B402B] rounded-lg border border-[#D4AF37]/30 h-9 shadow-sm text-white" dir="ltr">
               <button 
                 onClick={() => changeScale(-0.2)} 
-                className="px-2.5 h-full hover:bg-black/5 transition-colors border-r border-brand-border"
+                className="px-2.5 h-full hover:bg-[#D4AF37]/20 transition-colors border-r border-[#D4AF37]/30 text-[#D4AF37]"
               >
                 <ZoomOut size={16} />
               </button>
-              <div className="px-3 text-[10px] font-mono min-w-[5ch] text-center opacity-60 font-bold">
+              <div className="px-3 text-[10px] font-mono min-w-[5ch] text-center text-[#F5DF97] font-bold">
                 {Math.round(scale * 100)}%
               </div>
               <button 
                 onClick={() => changeScale(0.2)} 
-                className="px-2.5 h-full hover:bg-black/5 transition-colors border-l border-brand-border"
+                className="px-2.5 h-full hover:bg-[#D4AF37]/20 transition-colors border-l border-[#D4AF37]/30 text-[#D4AF37]"
               >
                 <ZoomIn size={16} />
               </button>
@@ -118,15 +118,15 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
               href={url} 
               target="_blank"
               rel="noreferrer"
-              className="h-9 px-3 flex items-center justify-center hover:bg-black/5 rounded border border-brand-border transition-colors hidden lg:flex shadow-sm"
+              className="h-9 px-3 flex items-center justify-center hover:bg-[#D4AF37]/20 rounded-lg border border-[#D4AF37]/30 text-[#D4AF37] transition-colors hidden lg:flex shadow-sm"
               title="کردنەوەی بەستەر"
             >
-              {isExternal ? <Maximize size={16} className="opacity-60 text-brand-text" /> : <Download size={16} className="opacity-60 text-brand-text" />}
+              {isExternal ? <Maximize size={16} className="text-[#D4AF37]" /> : <Download size={16} className="text-[#D4AF37]" />}
             </a>
             {onClose && (
               <button 
                 onClick={onClose}
-                className="h-8 md:h-9 px-4 md:px-6 bg-brand-accent hover:bg-brand-accent-hover text-white text-[10px] font-bold uppercase tracking-widest rounded transition-all shadow-lg shadow-amber-900/10 active:scale-95"
+                className="h-8 md:h-9 px-4 md:px-6 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-[11px] font-extrabold uppercase tracking-wide rounded-lg transition-all shadow-md active:scale-95 cursor-pointer"
               >
                 داخستن
               </button>
@@ -136,7 +136,7 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
       </div>
 
       {/* Viewer Area */}
-      <div className="flex-1 overflow-auto bg-slate-100 flex justify-center scrollbar-hide relative">
+      <div className="flex-1 overflow-auto bg-[#F4F7F5] flex justify-center scrollbar-hide relative">
         {isExternal ? (
           <iframe 
             src={displayUrl}
