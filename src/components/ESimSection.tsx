@@ -21,15 +21,26 @@ import {
   X,
   Radio,
   SlidersHorizontal,
-  ChevronDown
+  ChevronDown,
+  ShoppingBag,
+  User,
+  CreditCard,
+  CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ESimPlan, AppSettings } from '../types';
+import { ESimPlan, AppSettings, CustomerUser, ESimOrder } from '../types';
 import { esimService, COUNTRY_NAMES_KU } from '../lib/esimService';
+import { customerAuthService } from '../lib/customerAuthService';
+import FIBPaymentModal from './FIBPaymentModal';
+import CustomerAuthModal from './CustomerAuthModal';
+import CustomerOrdersModal from './CustomerOrdersModal';
 
 interface ESimSectionProps {
   settings?: AppSettings | null;
   onBackToPackages?: () => void;
+  currentUser?: CustomerUser | null;
+  onOpenAuthModal?: () => void;
+  onOpenCustomerOrders?: () => void;
 }
 
 const REGION_CATEGORIES = [
@@ -59,11 +70,21 @@ const POPULAR_QUICK_DESTINATIONS = [
   { id: 'Global', nameKu: 'جیهانی', flag: '🌐' },
 ];
 
-export default function ESimSection({ settings, onBackToPackages }: ESimSectionProps) {
+export default function ESimSection({ 
+  settings, 
+  onBackToPackages,
+  currentUser: parentCurrentUser,
+  onOpenAuthModal: parentOpenAuth,
+  onOpenCustomerOrders: parentOpenOrders
+}: ESimSectionProps) {
   const [plans, setPlans] = useState<ESimPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
+  // Internal customer state fallback if not provided by parent
+  const [localUser, setLocalUser] = useState<CustomerUser | null>(customerAuthService.getCurrentUser());
+  const activeUser = parentCurrentUser !== undefined ? parentCurrentUser : localUser;
+
   // Search and filters
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegionCategory, setSelectedRegionCategory] = useState('all');
@@ -78,10 +99,40 @@ export default function ESimSection({ settings, onBackToPackages }: ESimSectionP
 
   // Modal states
   const [selectedPlanForDetails, setSelectedPlanForDetails] = useState<ESimPlan | null>(null);
+  const [selectedPlanForFIB, setSelectedPlanForFIB] = useState<ESimPlan | null>(null);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const [showCustomerAuth, setShowCustomerAuth] = useState(false);
+  const [showCustomerOrders, setShowCustomerOrders] = useState(false);
   const [copiedPlanId, setCopiedPlanId] = useState<string | null>(null);
 
   const whatsappNumber = settings?.esimSettings?.whatsappNumber || '9647703330200';
+
+  useEffect(() => {
+    const unsub = customerAuthService.subscribeToAuth((user) => {
+      setLocalUser(user);
+    });
+    return unsub;
+  }, []);
+
+  const handleOpenAuth = () => {
+    if (parentOpenAuth) {
+      parentOpenAuth();
+    } else {
+      setShowCustomerAuth(true);
+    }
+  };
+
+  const handleOpenOrders = () => {
+    if (parentOpenOrders) {
+      parentOpenOrders();
+    } else {
+      setShowCustomerOrders(true);
+    }
+  };
+
+  const handleBuyWithFIB = (plan: ESimPlan) => {
+    setSelectedPlanForFIB(plan);
+  };
 
   // Load plans from API (with automatic fallback for static hosting / GitHub Pages)
   const loadPlans = async () => {
@@ -283,8 +334,39 @@ export default function ESimSection({ settings, onBackToPackages }: ESimSectionP
             سەرجەم پاکێجەکانی سیمکارتی نێودەوڵەتی ({plans.length > 0 ? `${plans.length.toLocaleString()} پاکێج` : 'هەموو پاکێجەکان'}) لە یەک شوێن. بەبێ گۆڕینی سیمکارت لەڕێگەی کۆدی QR چالاکی بکە.
           </motion.p>
 
-          {/* Action pills: How it works & Compatibility */}
+          {/* Action pills: How it works, Customer Orders, Login, Back */}
           <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
+            {/* My Orders Button */}
+            <button
+              onClick={handleOpenOrders}
+              className="px-4 py-2 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] rounded-xl text-xs font-black flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
+            >
+              <ShoppingBag size={14} className="text-[#0d2217]" />
+              <span>داواکارییەکانم (eSIM Orders)</span>
+            </button>
+
+            {/* Customer User Profile or Sign In */}
+            {activeUser ? (
+              <div className="flex items-center gap-2 bg-black/30 border border-[#D4AF37]/40 px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#F5DF97]">
+                <User size={13} className="text-[#D4AF37]" />
+                <span>{activeUser.fullName || activeUser.phoneNumber}</span>
+                <button
+                  onClick={() => customerAuthService.signOutCustomer()}
+                  className="text-white/60 hover:text-rose-400 text-[10px] pr-1 underline cursor-pointer"
+                >
+                  دەرچوون
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={handleOpenAuth}
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/30 rounded-xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+              >
+                <User size={14} className="text-[#D4AF37]" />
+                <span>چوونەژوورەوە / دروستکردنی هەژمار</span>
+              </button>
+            )}
+
             <button
               onClick={() => setShowHowItWorks(true)}
               className="px-4 py-2 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] border border-[#D4AF37]/40 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
@@ -704,27 +786,38 @@ export default function ESimSection({ settings, onBackToPackages }: ESimSectionP
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="grid grid-cols-5 gap-2 pt-1">
+                      <div className="flex flex-col gap-2 pt-1">
                         
-                        {/* WhatsApp Order Button (4 cols) */}
-                        <a
-                          href={whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="col-span-4 py-2.5 px-3 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
-                        >
-                          <Smartphone size={15} />
-                          <span>داواکردن بە واتسئەپ</span>
-                        </a>
-
-                        {/* Details Info Button (1 col) */}
+                        {/* 1. Buy with FIB (Online Payment) */}
                         <button
-                          onClick={() => setSelectedPlanForDetails(plan)}
-                          className="col-span-1 py-2.5 bg-white hover:bg-brand-surface border border-brand-border text-brand-text rounded-xl flex items-center justify-center transition-all shadow-xs active:scale-95 cursor-pointer"
-                          title="زانیاری زیاتر و ڕێنمایی"
+                          onClick={() => handleBuyWithFIB(plan)}
+                          className="w-full py-2.5 px-3 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] font-black text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
                         >
-                          <Info size={16} />
+                          <CreditCard size={15} />
+                          <span>کڕین بە FIB (پارەدانی خێرا)</span>
                         </button>
+
+                        <div className="grid grid-cols-5 gap-2">
+                          {/* 2. WhatsApp Order Button (4 cols) */}
+                          <a
+                            href={whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="col-span-4 py-2 px-3 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                          >
+                            <Smartphone size={14} />
+                            <span>داواکردن بە واتسئەپ</span>
+                          </a>
+
+                          {/* Details Info Button (1 col) */}
+                          <button
+                            onClick={() => setSelectedPlanForDetails(plan)}
+                            className="col-span-1 py-2 bg-white hover:bg-brand-surface border border-brand-border text-brand-text rounded-xl flex items-center justify-center transition-all shadow-xs active:scale-95 cursor-pointer"
+                            title="زانیاری زیاتر و ڕێنمایی"
+                          >
+                            <Info size={16} />
+                          </button>
+                        </div>
 
                       </div>
 
@@ -854,25 +947,90 @@ export default function ESimSection({ settings, onBackToPackages }: ESimSectionP
               </div>
 
               {/* Modal Buttons */}
-              <div className="flex gap-3">
-                <a
-                  href={esimService.getWhatsAppOrderUrl(selectedPlanForDetails, whatsappNumber)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 py-3 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
-                >
-                  <Smartphone size={16} />
-                  <span>داواکردنی ڕاستەوخۆ لە واتسئەپ</span>
-                </a>
+              <div className="flex flex-col gap-2.5">
                 <button
-                  onClick={() => handleCopyLink(selectedPlanForDetails)}
-                  className="px-4 py-3 bg-brand-surface hover:bg-brand-surface/80 text-brand-text rounded-xl font-bold text-xs border border-brand-border transition-all cursor-pointer"
+                  onClick={() => {
+                    const currentPlan = selectedPlanForDetails;
+                    setSelectedPlanForDetails(null);
+                    handleBuyWithFIB(currentPlan);
+                  }}
+                  className="w-full py-3.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
                 >
-                  {copiedPlanId === selectedPlanForDetails.id ? 'کۆپیکرا!' : 'کۆپیکردن'}
+                  <CreditCard size={18} />
+                  <span>کڕین لە ماڵپەڕ بە FIB (First Iraqi Bank)</span>
                 </button>
+
+                <div className="flex gap-2">
+                  <a
+                    href={esimService.getWhatsAppOrderUrl(selectedPlanForDetails, whatsappNumber)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 py-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
+                  >
+                    <Smartphone size={15} />
+                    <span>داواکردنی ڕاستەوخۆ لە واتسئەپ</span>
+                  </a>
+                  <button
+                    onClick={() => handleCopyLink(selectedPlanForDetails)}
+                    className="px-4 py-2.5 bg-brand-surface hover:bg-brand-surface/80 text-brand-text rounded-xl font-bold text-xs border border-brand-border transition-all cursor-pointer"
+                  >
+                    {copiedPlanId === selectedPlanForDetails.id ? 'کۆپیکرا!' : 'کۆپیکردن'}
+                  </button>
+                </div>
               </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* FIB Payment Modal */}
+      <AnimatePresence>
+        {selectedPlanForFIB && (
+          <FIBPaymentModal
+            isOpen={!!selectedPlanForFIB}
+            plan={selectedPlanForFIB}
+            settings={settings || null}
+            currentUser={activeUser}
+            onClose={() => setSelectedPlanForFIB(null)}
+            onOpenAuth={() => {
+              setShowCustomerAuth(true);
+            }}
+            onOrderCreated={(order) => {
+              setSelectedPlanForFIB(null);
+              setShowCustomerOrders(true);
+            }}
+            onViewOrders={() => {
+              setSelectedPlanForFIB(null);
+              setShowCustomerOrders(true);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Customer Auth Modal (Phone & Password) */}
+      <AnimatePresence>
+        {showCustomerAuth && (
+          <CustomerAuthModal
+            isOpen={showCustomerAuth}
+            onClose={() => setShowCustomerAuth(false)}
+            onSuccess={(user) => {
+              setLocalUser(user);
+              setShowCustomerAuth(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Customer Orders Modal */}
+      <AnimatePresence>
+        {showCustomerOrders && (
+          <CustomerOrdersModal
+            isOpen={showCustomerOrders}
+            onClose={() => setShowCustomerOrders(false)}
+            currentUser={activeUser}
+            settings={settings}
+            onOpenAuth={() => setShowCustomerAuth(true)}
+          />
         )}
       </AnimatePresence>
 
@@ -914,9 +1072,9 @@ export default function ESimSection({ settings, onBackToPackages }: ESimSectionP
                 <div className="p-4 bg-brand-surface rounded-2xl border border-brand-border">
                   <h4 className="font-extrabold text-[#122E1F] text-sm mb-1">هەنگاوەکانی چالاککردن:</h4>
                   <ul className="list-disc list-inside space-y-1.5 text-brand-muted">
-                    <li>پاکێجی وڵاتی مەبەست لە لیستەکەی سەرەوە هەڵبژێرە و لە واتسئەپ داوای بکە.</li>
-                    <li>ڕاستەوخۆ کورتە کۆدی QR لە ڕێگەی واتسئەپ یان ئیمەیڵەوە پێ دەگات.</li>
-                    <li>سیمکارتەکە سکان بکە و کاتێک دەگەیتە فڕۆکەخانەی وڵاتی مەبەست بەکاری بهێنە.</li>
+                    <li>پاکێجی وڵاتی مەبەست لە لیستەکەی سەرەوە هەڵبژێرە و کڕین بە FIB یان لە واتسئەپ داوای بکە.</li>
+                    <li>دوای ناردنی پسوولە و پەسەندکردنی، کۆدی تایبەتت پێ دەدرێت.</li>
+                    <li>سیمکارتەکە لە ڕێکخستنی مۆبایلەکەت کارا بکە.</li>
                   </ul>
                 </div>
               </div>

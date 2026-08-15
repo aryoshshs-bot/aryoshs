@@ -1,0 +1,292 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { ESimOrder } from '../types';
+import { db } from './firebase';
+import { 
+  collection, 
+  doc, 
+  setDoc, 
+  getDoc, 
+  getDocs, 
+  query, 
+  where, 
+  orderBy, 
+  onSnapshot, 
+  updateDoc, 
+  deleteDoc 
+} from 'firebase/firestore';
+
+const COLLECTION_NAME = 'esim_orders';
+const LOCAL_ORDERS_KEY = 'coach_esim_orders_cache_v1';
+
+function generateReferenceCode(): string {
+  const randomNum = Math.floor(100000 + Math.random() * 900000);
+  return `CT-${randomNum}`;
+}
+
+export const orderService = {
+  /**
+   * Create a new eSIM order with payment receipt
+   */
+  async createOrder(params: {
+    userId: string;
+    userName: string;
+    userPhone: string;
+    planId: string;
+    planName: string;
+    planCountry: string;
+    planData: string;
+    planDays: number;
+    priceIqd: number;
+    priceUsd: number;
+    receiptUrl: string;
+  }): Promise<{ success: boolean; order?: ESimOrder; error?: string }> {
+    try {
+      const orderId = `ord_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const referenceCode = generateReferenceCode();
+
+      const newOrder: ESimOrder = {
+        id: orderId,
+        referenceCode,
+        userId: params.userId,
+        userName: params.userName,
+        userPhone: params.userPhone,
+        planId: params.planId,
+        planName: params.planName,
+        planCountry: params.planCountry,
+        planData: params.planData,
+        planDays: params.planDays,
+        priceIqd: params.priceIqd,
+        priceUsd: params.priceUsd,
+        receiptUrl: params.receiptUrl,
+        status: 'pending',
+        createdAt: Date.now(),
+      };
+
+      // Save in Firestore
+      try {
+        await setDoc(doc(db, COLLECTION_NAME, orderId), newOrder);
+      } catch (fsErr) {
+        console.warn('Firestore write failed, saving locally:', fsErr);
+      }
+
+      // Save in local storage cache
+      try {
+        const cached = orderService.getLocalOrders();
+        cached.unshift(newOrder);
+        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(cached));
+      } catch (e) {
+        // ignore
+      }
+
+      return { success: true, order: newOrder };
+    } catch (err: any) {
+      console.error('Failed to create order:', err);
+      return { success: false, error: err.message || 'نەتوانرا داواکارییەکە تۆمار بکرێت.' };
+    }
+  },
+
+  /**
+   * Realtime subscription to a specific user's orders
+   */
+  subscribeToUserOrders(userId: string, callback: (orders: ESimOrder[]) => void): () => void {
+    let unsubscribeFirestore: (() => void) | null = null;
+
+    try {
+      const q = query(
+        collection(db, COLLECTION_NAME),
+        where('userId', '==', userId),
+        orderBy('createdAt', 'desc')
+      );
+
+      unsubscribeFirestore = onSnapshot(q, (snapshot) => {
+        const orders: ESimOrder[] = [];
+        snapshot.forEach((d) => {
+          orders.push(d.data() as ESimOrder);
+        });
+
+        // Merge with local storage if any
+        const local = orderService.getLocalOrders().filter(o => o.userId === userId);
+        const combinedMap = new Map<string, ESimOrder>();
+        orders.forEach(o => combinedMap.set(o.id, o));
+        local.forEach(o => {
+          if (!combinedMap.has(o.id)) {
+            combinedMap.set(o.id, o);
+          }
+        });
+
+        const sorted = Array.from(combinedMap.values()).sort((a, b) => b.createdAt - a.createdAt);
+        callback(sorted);
+      }, (err) => {
+        console.warn('Firestore subscription fallback:', err);
+        const local = orderService.getLocalOrders().filter(o => o.userId === userId);
+        callback(local);
+      });
+    } catch (err) {
+      console.warn('Could not setup firestore listener, using local storage:', err);
+      const local = orderService.getLocalOrders().filter(o => o.userId === userId);
+      callback(local);
+    }
+
+    return () => {
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+      }
+    };
+  },
+
+  /**
+   * Realtime subscription for Admin to view all orders
+   */
+  subscribeToAllOrders(callback: (orders: ESimOrder[]) => void): () => void {
+    let unsubscribeFirestore: (() => void) | null = null;
+
+    try {
+      const q = query(
+        collection(db, COLLECTION_NAME),
+        orderBy('createdAt', 'desc')
+      );
+
+      unsubscribeFirestore = onSnapshot(q, (snapshot) => {
+        const orders: ESimOrder[] = [];
+        snapshot.forEach((d) => {
+          orders.push(d.data() as ESimOrder);
+        });
+
+        const local = orderService.getLocalOrders();
+        const combinedMap = new Map<string, ESimOrder>();
+        orders.forEach(o => combinedMap.set(o.id, o));
+        local.forEach(o => {
+          if (!combinedMap.has(o.id)) {
+            combinedMap.set(o.id, o);
+          }
+        });
+
+        const sorted = Array.from(combinedMap.values()).sort((a, b) => b.createdAt - a.createdAt);
+        callback(sorted);
+      }, (err) => {
+        console.warn('Admin orders listener fallback to local storage:', err);
+        callback(orderService.getLocalOrders());
+      });
+    } catch (err) {
+      console.warn('Failed to bind firestore listener:', err);
+      callback(orderService.getLocalOrders());
+    }
+
+    return () => {
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+      }
+    };
+  },
+
+  /**
+   * Approve or decline an order
+   */
+  async updateOrderStatus(
+    orderId: string, 
+    status: 'approved' | 'declined', 
+    options?: { declineReason?: string; adminNotes?: string; esimCode?: string }
+  ): Promise<void> {
+    const updateData: Partial<ESimOrder> = {
+      status,
+      updatedAt: Date.now(),
+      ...(options?.declineReason ? { declineReason: options.declineReason } : {}),
+      ...(options?.adminNotes ? { adminNotes: options.adminNotes } : {}),
+      ...(options?.esimCode ? { esimCode: options.esimCode } : {}),
+    };
+
+    // If approved, remove declineReason if present
+    if (status === 'approved') {
+      updateData.declineReason = '';
+    }
+
+    try {
+      const docRef = doc(db, COLLECTION_NAME, orderId);
+      await updateDoc(docRef, updateData);
+    } catch (err) {
+      console.warn('Firestore update status failed, updating locally:', err);
+    }
+
+    // Update in local cache as well
+    try {
+      const local = orderService.getLocalOrders();
+      const idx = local.findIndex(o => o.id === orderId);
+      if (idx !== -1) {
+        local[idx] = { ...local[idx], ...updateData };
+        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(local));
+      }
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  /**
+   * Delete an order (Admin only)
+   */
+  async deleteOrder(orderId: string): Promise<void> {
+    try {
+      const docRef = doc(db, COLLECTION_NAME, orderId);
+      await deleteDoc(docRef);
+    } catch (err) {
+      console.warn('Firestore delete order failed:', err);
+    }
+
+    try {
+      const local = orderService.getLocalOrders().filter(o => o.id !== orderId);
+      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(local));
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  /**
+   * Batch delete multiple orders (Admin only)
+   */
+  async deleteMultipleOrders(orderIds: string[]): Promise<void> {
+    const idSet = new Set(orderIds);
+    // Delete in Firestore
+    for (const id of orderIds) {
+      try {
+        const docRef = doc(db, COLLECTION_NAME, id);
+        await deleteDoc(docRef);
+      } catch (err) {
+        console.warn(`Firestore delete failed for order ${id}:`, err);
+      }
+    }
+
+    // Delete from local cache
+    try {
+      const local = orderService.getLocalOrders().filter(o => !idSet.has(o.id));
+      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(local));
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  /**
+   * Delete all declined orders (Admin quick clean)
+   */
+  async clearDeclinedOrders(orders: ESimOrder[]): Promise<number> {
+    const declinedIds = orders.filter(o => o.status === 'declined').map(o => o.id);
+    if (declinedIds.length > 0) {
+      await orderService.deleteMultipleOrders(declinedIds);
+    }
+    return declinedIds.length;
+  },
+
+  /**
+   * Helper to retrieve locally cached orders
+   */
+  getLocalOrders(): ESimOrder[] {
+    try {
+      const stored = localStorage.getItem(LOCAL_ORDERS_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+};

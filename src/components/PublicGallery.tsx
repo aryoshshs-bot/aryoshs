@@ -21,11 +21,19 @@ import {
   ArrowLeftRight, 
   Link as LinkIcon, 
   Check,
-  Wifi
+  Wifi,
+  User,
+  LogIn,
+  ShoppingBag,
+  LogOut,
+  ChevronDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PDFMetadata, AppSettings } from '../types';
+import { PDFMetadata, AppSettings, CustomerUser } from '../types';
 import ESimSection from './ESimSection';
+import CustomerAuthModal from './CustomerAuthModal';
+import CustomerOrdersModal from './CustomerOrdersModal';
+import { customerAuthService } from '../lib/customerAuthService';
 
 interface PublicGalleryProps {
   pdfList: PDFMetadata[];
@@ -238,6 +246,19 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Customer Authentication & Orders State
+  const [currentUser, setCurrentUser] = useState<CustomerUser | null>(() => customerAuthService.getCurrentUser());
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showOrdersModal, setShowOrdersModal] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = customerAuthService.subscribeToAuth((user) => {
+      setCurrentUser(user);
+    });
+    return unsubscribe;
+  }, []);
+
   useEffect(() => {
     // If URL has ?tab=esim or ?section=esim
     if (searchParams.get('tab') === 'esim' || searchParams.get('section') === 'esim') {
@@ -357,11 +378,76 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
           </button>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           <div className="hidden xl:flex items-center gap-2 bg-[#1B402B] border border-[#D4AF37]/30 px-3 py-1.5 rounded-full text-xs font-bold text-[#F5DF97]">
             <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
             <span>سیستەم چالاکە</span>
           </div>
+
+          {/* Customer Sign In / Account Portal Button (Next to Admin) */}
+          {currentUser ? (
+            <div className="relative">
+              <button
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                className="flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-2 md:py-2.5 bg-[#1B402B] hover:bg-[#245238] text-[#F5DF97] border border-[#D4AF37]/40 rounded-xl text-xs font-extrabold transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                <div className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#0d2217] flex items-center justify-center font-black text-[10px]">
+                  <User size={12} />
+                </div>
+                <span className="max-w-[100px] md:max-w-[130px] truncate">{currentUser.fullName || currentUser.phoneNumber}</span>
+                <ChevronDown size={14} className="text-[#D4AF37] opacity-80" />
+              </button>
+
+              {/* User Dropdown */}
+              <AnimatePresence>
+                {showUserMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                    className="absolute left-0 mt-2 w-56 bg-[#122E1F] border border-[#D4AF37]/40 rounded-2xl p-2 shadow-2xl z-50 text-right backdrop-blur-xl"
+                  >
+                    <div className="p-2.5 border-b border-[#D4AF37]/20 mb-1">
+                      <div className="text-xs font-extrabold text-white truncate">{currentUser.fullName}</div>
+                      <div className="text-[10px] text-emerald-100/60 font-mono mt-0.5" dir="ltr">{currentUser.phoneNumber}</div>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        setShowOrdersModal(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-extrabold text-[#F5DF97] hover:bg-[#1B402B] rounded-xl transition-colors cursor-pointer text-right"
+                    >
+                      <ShoppingBag size={15} className="text-[#D4AF37]" />
+                      <span>داواکارییەکانم (eSIM Orders)</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        customerAuthService.signOut();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer text-right mt-1"
+                    >
+                      <LogOut size={15} className="text-rose-400" />
+                      <span>دەرچوون لە هەژمار</span>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : (
+            <button 
+              onClick={() => setShowAuthModal(true)}
+              className="px-3 md:px-4 py-2 md:py-2.5 bg-white/10 hover:bg-[#D4AF37]/20 text-[#F5DF97] hover:text-white border border-[#D4AF37]/40 text-xs font-extrabold tracking-wide rounded-xl transition-all duration-300 active:scale-95 shadow-sm cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+            >
+              <LogIn size={14} className="text-[#D4AF37]" />
+              <span>چوونەژوورەوە</span>
+            </button>
+          )}
+
+          {/* Admin Button */}
           <button 
             onClick={onAdminClick}
             className="px-3.5 md:px-5 py-2 md:py-2.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-xs font-bold tracking-wider rounded-xl transition-all duration-300 active:scale-95 shadow-md cursor-pointer whitespace-nowrap"
@@ -827,6 +913,28 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             </div>
          </div>
       </footer>
+
+      {/* Customer Authentication Modal */}
+      <CustomerAuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onSuccess={(user) => {
+          setCurrentUser(user);
+          setShowAuthModal(false);
+        }}
+      />
+
+      {/* Customer Orders Portal Modal */}
+      <CustomerOrdersModal
+        isOpen={showOrdersModal}
+        currentUser={currentUser}
+        settings={settings}
+        onClose={() => setShowOrdersModal(false)}
+        onOpenAuth={() => {
+          setShowOrdersModal(false);
+          setShowAuthModal(true);
+        }}
+      />
     </div>
   );
 }

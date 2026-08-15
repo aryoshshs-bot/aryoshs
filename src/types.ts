@@ -83,6 +83,43 @@ export interface ESimSettings {
   additionalUsdFee?: number;
 }
 
+export interface FIBSettings {
+  qrCodeUrl?: string; // Base64 data URL or image link for FIB QR Code
+  recipientName?: string; // e.g. "Coach Travel / کۆچ تراڤڵ"
+  accountNumber?: string; // e.g. FIB IBAN or account ID
+  instructions?: string;
+}
+
+export interface ESimOrder {
+  id: string;
+  referenceCode: string; // e.g. "CT-849201"
+  userId: string;
+  userName: string;
+  userPhone: string;
+  planId: string;
+  planName: string;
+  planCountry: string;
+  planData: string;
+  planDays: number;
+  priceIqd: number;
+  priceUsd: number;
+  receiptUrl: string; // Base64 or image URL
+  status: 'pending' | 'approved' | 'declined';
+  createdAt: number;
+  updatedAt?: number;
+  declineReason?: string;
+  adminNotes?: string;
+  esimCode?: string;
+}
+
+export interface CustomerUser {
+  id: string;
+  phoneNumber: string;
+  fullName: string;
+  createdAt: number;
+  password?: string;
+}
+
 export interface AppSettings {
   showAnnouncement: boolean;
   announcementText: string;
@@ -92,4 +129,5 @@ export interface AppSettings {
   announcementLink?: string; // Optional custom link for default announcement/Eid panel
   panels?: Panel[];
   esimSettings?: ESimSettings;
+  fibSettings?: FIBSettings;
 }

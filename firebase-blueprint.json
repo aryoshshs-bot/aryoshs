@@ -20,7 +20,7 @@
     },
     "Settings": {
       "title": "Global Settings",
-      "description": "Global application configuration and toggles.",
+      "description": "Global application configuration, eSIM settings, and FIB payment information.",
       "type": "object",
       "properties": {
         "showAnnouncement": { "type": "boolean" },
@@ -42,8 +42,65 @@
               "customLink": { "type": "string", "description": "Optional custom external link for this specific panel" }
             }
           }
+        },
+        "esimSettings": {
+          "type": "object",
+          "properties": {
+            "whatsappNumber": { "type": "string" },
+            "usdToIqdRate": { "type": "number" },
+            "eurToUsdRate": { "type": "number" },
+            "additionalUsdFee": { "type": "number" }
+          }
+        },
+        "fibSettings": {
+          "type": "object",
+          "properties": {
+            "qrCodeUrl": { "type": "string" },
+            "recipientName": { "type": "string" },
+            "accountNumber": { "type": "string" },
+            "instructions": { "type": "string" }
+          }
         }
       }
+    },
+    "ESimOrder": {
+      "title": "eSIM Order",
+      "description": "Customer eSIM purchase order with payment receipt and verification status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "referenceCode": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhone": { "type": "string" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "planCountry": { "type": "string" },
+        "planData": { "type": "string" },
+        "planDays": { "type": "number" },
+        "priceIqd": { "type": "number" },
+        "priceUsd": { "type": "number" },
+        "receiptUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "declineReason": { "type": "string" },
+        "adminNotes": { "type": "string" }
+      },
+      "required": ["id", "referenceCode", "userId", "userName", "userPhone", "planName", "priceIqd", "receiptUrl", "status", "createdAt"]
+    },
+    "CustomerUser": {
+      "title": "Customer User",
+      "description": "User account registered with phone number and password.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "fullName": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "password": { "type": "string" }
+      },
+      "required": ["id", "phoneNumber", "fullName", "createdAt"]
     }
   },
   "firestore": {
@@ -54,6 +111,14 @@
     "/settings/global": {
       "schema": "Settings",
       "description": "Global application configuration."
+    },
+    "/esim_orders/{orderId}": {
+      "schema": "ESimOrder",
+      "description": "eSIM orders submitted by customers."
+    },
+    "/customer_users/{userId}": {
+      "schema": "CustomerUser",
+      "description": "Customer accounts registered via phone number."
     }
   }
 }
