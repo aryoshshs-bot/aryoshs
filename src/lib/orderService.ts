@@ -21,6 +21,26 @@ import {
 
 const COLLECTION_NAME = 'esim_orders';
 const LOCAL_ORDERS_KEY = 'coach_esim_orders_cache_v1';
+const DELETED_ORDERS_KEY = 'coach_esim_deleted_ids_v1';
+
+function getDeletedOrderIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DELETED_ORDERS_KEY);
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function markOrdersAsDeleted(ids: string[]) {
+  try {
+    const deletedSet = getDeletedOrderIds();
+    ids.forEach(id => deletedSet.add(id));
+    localStorage.setItem(DELETED_ORDERS_KEY, JSON.stringify(Array.from(deletedSet)));
+  } catch (e) {
+    // ignore
+  }
+}
 
 function generateReferenceCode(): string {
   const randomNum = Math.floor(100000 + Math.random() * 900000);
@@ -75,7 +95,7 @@ export const orderService = {
 
       // Save in local storage cache
       try {
-        const cached = orderService.getLocalOrders();
+        const cached = orderService.getLocalOrders().filter(o => o.id !== orderId);
         cached.unshift(newOrder);
         localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(cached));
       } catch (e) {
@@ -94,6 +114,7 @@ export const orderService = {
    */
   subscribeToUserOrders(userId: string, callback: (orders: ESimOrder[]) => void): () => void {
     let unsubscribeFirestore: (() => void) | null = null;
+    const deletedIds = getDeletedOrderIds();
 
     try {
       const q = query(
@@ -103,17 +124,21 @@ export const orderService = {
       );
 
       unsubscribeFirestore = onSnapshot(q, (snapshot) => {
+        const activeDeleted = getDeletedOrderIds();
         const orders: ESimOrder[] = [];
         snapshot.forEach((d) => {
-          orders.push(d.data() as ESimOrder);
+          const item = d.data() as ESimOrder;
+          if (!activeDeleted.has(item.id)) {
+            orders.push(item);
+          }
         });
 
         // Merge with local storage if any
-        const local = orderService.getLocalOrders().filter(o => o.userId === userId);
+        const local = orderService.getLocalOrders().filter(o => o.userId === userId && !activeDeleted.has(o.id));
         const combinedMap = new Map<string, ESimOrder>();
         orders.forEach(o => combinedMap.set(o.id, o));
         local.forEach(o => {
-          if (!combinedMap.has(o.id)) {
+          if (!combinedMap.has(o.id) && !activeDeleted.has(o.id)) {
             combinedMap.set(o.id, o);
           }
         });
@@ -122,12 +147,12 @@ export const orderService = {
         callback(sorted);
       }, (err) => {
         console.warn('Firestore subscription fallback:', err);
-        const local = orderService.getLocalOrders().filter(o => o.userId === userId);
+        const local = orderService.getLocalOrders().filter(o => o.userId === userId && !deletedIds.has(o.id));
         callback(local);
       });
     } catch (err) {
       console.warn('Could not setup firestore listener, using local storage:', err);
-      const local = orderService.getLocalOrders().filter(o => o.userId === userId);
+      const local = orderService.getLocalOrders().filter(o => o.userId === userId && !deletedIds.has(o.id));
       callback(local);
     }
 
@@ -151,16 +176,20 @@ export const orderService = {
       );
 
       unsubscribeFirestore = onSnapshot(q, (snapshot) => {
-        const orders: ESimOrder[] = [];
+        const activeDeleted = getDeletedOrderIds();
+        const firestoreOrders: ESimOrder[] = [];
         snapshot.forEach((d) => {
-          orders.push(d.data() as ESimOrder);
+          const item = d.data() as ESimOrder;
+          if (!activeDeleted.has(item.id)) {
+            firestoreOrders.push(item);
+          }
         });
 
-        const local = orderService.getLocalOrders();
+        const local = orderService.getLocalOrders().filter(o => !activeDeleted.has(o.id));
         const combinedMap = new Map<string, ESimOrder>();
-        orders.forEach(o => combinedMap.set(o.id, o));
+        firestoreOrders.forEach(o => combinedMap.set(o.id, o));
         local.forEach(o => {
-          if (!combinedMap.has(o.id)) {
+          if (!combinedMap.has(o.id) && !activeDeleted.has(o.id)) {
             combinedMap.set(o.id, o);
           }
         });
@@ -169,11 +198,13 @@ export const orderService = {
         callback(sorted);
       }, (err) => {
         console.warn('Admin orders listener fallback to local storage:', err);
-        callback(orderService.getLocalOrders());
+        const activeDeleted = getDeletedOrderIds();
+        callback(orderService.getLocalOrders().filter(o => !activeDeleted.has(o.id)));
       });
     } catch (err) {
       console.warn('Failed to bind firestore listener:', err);
-      callback(orderService.getLocalOrders());
+      const activeDeleted = getDeletedOrderIds();
+      callback(orderService.getLocalOrders().filter(o => !activeDeleted.has(o.id)));
     }
 
     return () => {
@@ -228,18 +259,23 @@ export const orderService = {
    * Delete an order (Admin only)
    */
   async deleteOrder(orderId: string): Promise<void> {
-    try {
-      const docRef = doc(db, COLLECTION_NAME, orderId);
-      await deleteDoc(docRef);
-    } catch (err) {
-      console.warn('Firestore delete order failed:', err);
-    }
+    // 1. Mark as permanently deleted in local tracker
+    markOrdersAsDeleted([orderId]);
 
+    // 2. Remove from local cache immediately
     try {
       const local = orderService.getLocalOrders().filter(o => o.id !== orderId);
       localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(local));
     } catch (e) {
       // ignore
+    }
+
+    // 3. Delete from Firestore
+    try {
+      const docRef = doc(db, COLLECTION_NAME, orderId);
+      await deleteDoc(docRef);
+    } catch (err) {
+      console.warn('Firestore delete order failed:', err);
     }
   },
 
@@ -247,24 +283,31 @@ export const orderService = {
    * Batch delete multiple orders (Admin only)
    */
   async deleteMultipleOrders(orderIds: string[]): Promise<void> {
+    if (!orderIds || orderIds.length === 0) return;
     const idSet = new Set(orderIds);
-    // Delete in Firestore
-    for (const id of orderIds) {
-      try {
-        const docRef = doc(db, COLLECTION_NAME, id);
-        await deleteDoc(docRef);
-      } catch (err) {
-        console.warn(`Firestore delete failed for order ${id}:`, err);
-      }
-    }
 
-    // Delete from local cache
+    // 1. Mark as permanently deleted
+    markOrdersAsDeleted(orderIds);
+
+    // 2. Clean from local cache
     try {
       const local = orderService.getLocalOrders().filter(o => !idSet.has(o.id));
       localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(local));
     } catch (e) {
       // ignore
     }
+
+    // 3. Delete from Firestore in parallel
+    const deletePromises = orderIds.map(async (id) => {
+      try {
+        const docRef = doc(db, COLLECTION_NAME, id);
+        await deleteDoc(docRef);
+      } catch (err) {
+        console.warn(`Firestore delete failed for order ${id}:`, err);
+      }
+    });
+
+    await Promise.all(deletePromises);
   },
 
   /**
@@ -284,7 +327,9 @@ export const orderService = {
   getLocalOrders(): ESimOrder[] {
     try {
       const stored = localStorage.getItem(LOCAL_ORDERS_KEY);
-      return stored ? JSON.parse(stored) : [];
+      const orders: ESimOrder[] = stored ? JSON.parse(stored) : [];
+      const deletedIds = getDeletedOrderIds();
+      return orders.filter(o => !deletedIds.has(o.id));
     } catch (e) {
       return [];
     }

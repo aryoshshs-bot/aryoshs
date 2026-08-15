@@ -495,19 +495,25 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     if (!deleteOrderModalTarget) return;
     setIsDeletingOrders(true);
 
+    const target = deleteOrderModalTarget;
+
     try {
-      if (deleteOrderModalTarget.type === 'single' && deleteOrderModalTarget.order) {
-        await orderService.deleteOrder(deleteOrderModalTarget.order.id);
-        setSelectedOrderIds(prev => prev.filter(id => id !== deleteOrderModalTarget.order!.id));
-      } else if (deleteOrderModalTarget.type === 'batch') {
-        await orderService.deleteMultipleOrders(selectedOrderIds);
+      if (target.type === 'single' && target.order) {
+        const orderId = target.order.id;
+        // Optimistically remove from state immediately
+        setOrders(prev => prev.filter(o => o.id !== orderId));
+        setSelectedOrderIds(prev => prev.filter(id => id !== orderId));
+        await orderService.deleteOrder(orderId);
+      } else if (target.type === 'batch') {
+        const idsToDelete = new Set(selectedOrderIds);
+        setOrders(prev => prev.filter(o => !idsToDelete.has(o.id)));
         setSelectedOrderIds([]);
-      } else if (deleteOrderModalTarget.type === 'declined') {
+        await orderService.deleteMultipleOrders(selectedOrderIds);
+      } else if (target.type === 'declined') {
+        const declinedIds = new Set(orders.filter(o => o.status === 'declined').map(o => o.id));
+        setOrders(prev => prev.filter(o => !declinedIds.has(o.id)));
+        setSelectedOrderIds(prev => prev.filter(id => !declinedIds.has(id)));
         await orderService.clearDeclinedOrders(orders);
-        setSelectedOrderIds(prev => {
-          const declinedIds = new Set(orders.filter(o => o.status === 'declined').map(o => o.id));
-          return prev.filter(id => !declinedIds.has(id));
-        });
       }
       setDeleteOrderModalTarget(null);
     } catch (err) {

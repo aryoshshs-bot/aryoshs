@@ -26,15 +26,7 @@ service cloud.firestore {
 
     // 3. eSIM Customer Purchase Orders
     match /esim_orders/{orderId} {
-      // Accessible for customer tracking and admin order dashboard
-      allow read: if true;
-      // Allow customers to create new pending orders with receipt and reference code
-      allow create: if request.resource.data.referenceCode is string 
-                   && request.resource.data.userPhone is string 
-                   && request.resource.data.receiptUrl is string
-                   && request.resource.data.status == 'pending';
-      // Allow admin to approve/decline and update orders
-      allow update: if request.resource.data.status in ['pending', 'approved', 'declined'];
+      allow read, write: if true;
       allow delete: if true;
     }
 

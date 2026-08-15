@@ -88,6 +88,7 @@ function MainContent() {
   };
 
   const handleDelete = async (id: string) => {
+    setPdfs(prev => prev.filter(p => p.id !== id));
     const pkg = pdfs.find(p => p.id === id);
     if (pkg) {
       try {
