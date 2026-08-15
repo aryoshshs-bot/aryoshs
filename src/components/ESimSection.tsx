@@ -83,13 +83,13 @@ export default function ESimSection({ settings, onBackToPackages }: ESimSectionP
 
   const whatsappNumber = settings?.esimSettings?.whatsappNumber || '9647703330200';
 
-  // Load plans from API
+  // Load plans from API (with automatic fallback for static hosting / GitHub Pages)
   const loadPlans = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await esimService.fetchPlans();
-      if (response.success && response.plans) {
+      const response = await esimService.fetchPlans(settings?.esimSettings);
+      if (response.success && response.plans && response.plans.length > 0) {
         setPlans(response.plans);
       } else {
         setError(response.error || 'نەتوانرا زانیارییەکان باربکرێن');
@@ -103,7 +103,7 @@ export default function ESimSection({ settings, onBackToPackages }: ESimSectionP
 
   useEffect(() => {
     loadPlans();
-  }, []);
+  }, [settings?.esimSettings?.usdToIqdRate, settings?.esimSettings?.eurToUsdRate, settings?.esimSettings?.additionalUsdFee]);
 
   // Compute all available unique countries and regions from the 1520 API items
   const allAvailableDestinations = useMemo(() => {

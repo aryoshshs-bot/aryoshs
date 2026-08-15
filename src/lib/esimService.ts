@@ -197,25 +197,217 @@ export const COUNTRY_NAMES_KU: Record<string, string> = {
   'Japan & South Korea': 'ژاپۆن و کۆریای باشوور',
 };
 
+export const YESIM_DEFAULT_API_TOKEN = 'c6062bd4-af3d-4ef3-a730-39abeb01e449-69bd845c-03b6-48d8-a849-b3372dcf9658';
+
+/**
+ * Transforms raw Yesim API plans into strongly-typed ESimPlan objects
+ * with dynamic currency conversion and regional metadata.
+ */
+export function transformRawYesimPlans(
+  rawPlans: any[],
+  options?: {
+    usdToIqdRate?: number;
+    eurToUsdRate?: number;
+    additionalUsdFee?: number;
+  }
+): ESimPlan[] {
+  const usdToIqdRate = options?.usdToIqdRate || 1450;
+  const eurToUsdRate = options?.eurToUsdRate || 1.08;
+  const additionalUsdFee = options?.additionalUsdFee || 0;
+
+  return rawPlans.map((p: any) => {
+    const rawPriceNum = parseFloat(p.price) || 0;
+    const rawCurrency = (p.currency || 'EUR').toUpperCase();
+
+    let priceUsd = rawPriceNum;
+    if (rawCurrency === 'EUR') {
+      priceUsd = (rawPriceNum * eurToUsdRate) + additionalUsdFee;
+    } else {
+      priceUsd = rawPriceNum + additionalUsdFee;
+    }
+
+    priceUsd = Math.round(priceUsd * 100) / 100;
+
+    const exactIqd = priceUsd * usdToIqdRate;
+    const priceIqd = Math.round(exactIqd / 250) * 250;
+
+    const cleanName = (p.name || '')
+      .replace(/_\d{8,}$/, '')
+      .replace(/_/g, ' ')
+      .trim();
+
+    const rawCountriesIncluded = (p.countries_included || '').trim();
+    const countriesList = rawCountriesIncluded
+      ? rawCountriesIncluded.split(',').map((c: string) => c.trim()).filter(Boolean)
+      : (p.countryIso2 ? [p.countryIso2] : []);
+
+    const isMultiCountry = (p.plan_type === 'region') || (countriesList.length > 1);
+
+    let regionName = '';
+    let displayCountry = rawCountriesIncluded || p.countryIso2 || 'International';
+
+    if (isMultiCountry) {
+      const nameWithoutData = cleanName
+        .replace(/\b\d+(\.\d+)?\s*(GB|MB)\b/gi, '')
+        .replace(/\b\d+\s*days?\s*unlim\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const lower = nameWithoutData.toLowerCase();
+      if (lower.includes('middle east')) regionName = 'Middle East';
+      else if (lower.includes('europe')) regionName = 'Europe';
+      else if (lower.includes('north america')) regionName = 'North America';
+      else if (lower.includes('balkan')) regionName = 'Balkans';
+      else if (lower.includes('asia pacific')) regionName = 'Asia Pacific';
+      else if (lower.includes('sea')) regionName = 'Southeast Asia (SEA)';
+      else if (lower.includes('asia')) regionName = 'Asia';
+      else if (lower.includes('global lite')) regionName = 'Global Lite';
+      else if (lower.includes('global')) regionName = 'Global';
+      else if (lower.includes('latam') || lower.includes('latin')) regionName = 'Latin America';
+      else if (lower.includes('cis')) regionName = 'CIS (Eurasia)';
+      else if (lower.includes('japan') && countriesList.includes('South Korea')) regionName = 'Japan & South Korea';
+      else regionName = nameWithoutData || 'Regional';
+
+      displayCountry = regionName;
+    }
+
+    return {
+      id: p.id,
+      name: p.name,
+      displayName: cleanName || `${displayCountry} ${p.data || ''}${p.data_unit || 'GB'}`,
+      country: displayCountry,
+      countryIso2: p.countryIso2 || '',
+      iso3: p.iso3 || '',
+      image: p.image || (isMultiCountry ? 'https://cdn.yesim.app/flags/region/GLOBAL.png' : `https://cdn.yesim.app/flags/${p.iso3 || 'GLO'}.png`),
+      data: p.data || '1',
+      dataUnit: p.data_unit || 'GB',
+      days: parseInt(p.days, 10) || 7,
+      operators: p.operators || 'Local 4G/5G Network',
+      apn: p.apn || 'plus',
+      planType: (isMultiCountry ? 'region' : (p.plan_type || 'country')),
+      isMultiCountry,
+      regionName: regionName || undefined,
+      countriesIncluded: countriesList,
+      rawPrice: rawPriceNum,
+      rawCurrency: rawCurrency,
+      priceUsd: priceUsd,
+      priceIqd: priceIqd,
+    };
+  });
+}
+
 export const esimService = {
   /**
-   * Fetch all eSIM plans with server-side price conversion
+   * Fetch all eSIM plans.
+   * Supports Express full-stack proxy (/api/esim/plans) AND client-side fallback for GitHub Pages/static hosting.
    */
-  async fetchPlans(): Promise<ESimApiResponse> {
+  async fetchPlans(options?: {
+    usdToIqdRate?: number;
+    eurToUsdRate?: number;
+    additionalUsdFee?: number;
+  }): Promise<ESimApiResponse> {
+    const usdToIqdRate = options?.usdToIqdRate || 1450;
+    const eurToUsdRate = options?.eurToUsdRate || 1.08;
+    const additionalUsdFee = options?.additionalUsdFee || 0;
+
+    // 1. Try local server API route (used when running full-stack / container)
     try {
-      const response = await fetch('/api/esim/plans');
-      if (!response.ok) {
-        throw new Error(`Server returned HTTP ${response.status}`);
+      const query = new URLSearchParams({
+        usdToIqd: String(usdToIqdRate),
+        eurToUsd: String(eurToUsdRate),
+        additionalFee: String(additionalUsdFee),
+      });
+
+      const response = await fetch(`/api/esim/plans?${query.toString()}`);
+      const contentType = response.headers.get('content-type') || '';
+
+      // Check if response is valid JSON and not static HTML fallback (which happens on GitHub Pages / static hosts)
+      if (response.ok && contentType.includes('application/json')) {
+        const text = await response.text();
+        if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
+          const data: ESimApiResponse = JSON.parse(text);
+          if (data.success && Array.isArray(data.plans) && data.plans.length > 0) {
+            // Save to localStorage for instant offline access
+            try {
+              localStorage.setItem('esim_cached_plans_v1', JSON.stringify({
+                timestamp: Date.now(),
+                plans: data.plans,
+              }));
+            } catch (e) {
+              // Ignore storage quota
+            }
+            return data;
+          }
+        }
       }
-      const data: ESimApiResponse = await response.json();
-      return data;
-    } catch (error: any) {
-      console.error('Failed to fetch eSIM plans:', error);
+    } catch (serverErr) {
+      console.warn('[eSIM] Server endpoint unavailable or returned HTML (static host detected). Falling back to direct client-side Yesim API...');
+    }
+
+    // 2. Direct client-side fetch from Yesim / Izisim API (Works 100% on GitHub Pages, Vercel, Netlify, etc.)
+    try {
+      const directUrl = `https://api.izisim.app/plans?token=${encodeURIComponent(YESIM_DEFAULT_API_TOKEN)}`;
+      const res = await fetch(directUrl, {
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error(`Yesim API returned HTTP ${res.status}`);
+      }
+
+      const rawData = await res.json();
+      if (!Array.isArray(rawData)) {
+        throw new Error('Invalid response structure from eSIM API');
+      }
+
+      const transformedPlans = transformRawYesimPlans(rawData, {
+        usdToIqdRate,
+        eurToUsdRate,
+        additionalUsdFee,
+      });
+
+      // Save to localStorage cache
+      try {
+        localStorage.setItem('esim_cached_plans_v1', JSON.stringify({
+          timestamp: Date.now(),
+          plans: transformedPlans,
+        }));
+      } catch (e) {
+        // Ignore quota
+      }
+
+      return {
+        success: true,
+        count: transformedPlans.length,
+        plans: transformedPlans,
+      };
+    } catch (directErr: any) {
+      console.error('[eSIM] Direct Yesim API fetch failed:', directErr);
+
+      // 3. Fallback to localStorage cache if network is offline
+      try {
+        const cachedStr = localStorage.getItem('esim_cached_plans_v1');
+        if (cachedStr) {
+          const cachedObj = JSON.parse(cachedStr);
+          if (cachedObj && Array.isArray(cachedObj.plans) && cachedObj.plans.length > 0) {
+            return {
+              success: true,
+              count: cachedObj.plans.length,
+              plans: cachedObj.plans,
+            };
+          }
+        }
+      } catch (cacheErr) {
+        // Ignore
+      }
+
       return {
         success: false,
         count: 0,
         plans: [],
-        error: error.message || 'نەتوانرا لیستەی سیمکارتەکان بهێنرێت.',
+        error: 'نەتوانرا پەیوەندی بە سێرڤەری سیمکارتەکانەوە بکرێت. تکایە دڵنیابە لە هێڵی ئینتەرنێتەکەت و دووبارە هەوڵبدەرەوە.',
       };
     }
   },
