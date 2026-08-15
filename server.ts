@@ -237,6 +237,155 @@ async function startServer() {
     }
   });
 
+  // In-memory cache for eSIM plans
+  let esimCache: { timestamp: number; data: any[] } | null = null;
+  const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
+  // API Route: Yesim eSIM plans with currency conversion (EUR -> USD + $3 -> IQD)
+  app.get('/api/esim/plans', async (req, res) => {
+    try {
+      const now = Date.now();
+      const defaultToken = 'c6062bd4-af3d-4ef3-a730-39abeb01e449-69bd845c-03b6-48d8-a849-b3372dcf9658';
+      const token = process.env.YESIM_API_KEY || defaultToken;
+
+      const usdToIqdRate = parseFloat(req.query.usdToIqd as string) || 1450;
+      const eurToUsdRate = parseFloat(req.query.eurToUsd as string) || 1.08;
+      const additionalUsdFee = req.query.additionalFee !== undefined ? parseFloat(req.query.additionalFee as string) || 0 : 0;
+
+      let rawPlans: any[] = [];
+
+      if (esimCache && (now - esimCache.timestamp < CACHE_TTL_MS)) {
+        rawPlans = esimCache.data;
+      } else {
+        const yesimUrl = `https://api.izisim.app/plans?token=${encodeURIComponent(token)}`;
+        console.log('[eSIM API] Fetching fresh plans from Yesim endpoint...');
+        const response = await fetch(yesimUrl, {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'CoachTravel-eSIM/1.0',
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Yesim API returned HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid response format from Yesim API');
+        }
+
+        rawPlans = data;
+        esimCache = { timestamp: now, data: rawPlans };
+        console.log(`[eSIM API] Successfully cached ${rawPlans.length} eSIM plans.`);
+      }
+
+      // Transform plans: extract name, prices, details, and apply currency conversion
+      const plans = rawPlans.map((p: any) => {
+        const rawPriceNum = parseFloat(p.price) || 0;
+        const rawCurrency = (p.currency || 'EUR').toUpperCase();
+
+        let priceUsd = rawPriceNum;
+        if (rawCurrency === 'EUR') {
+          // Turn EUR to USD and add +$3 as requested
+          priceUsd = (rawPriceNum * eurToUsdRate) + additionalUsdFee;
+        } else {
+          // If already in USD or another currency, add +$3
+          priceUsd = rawPriceNum + additionalUsdFee;
+        }
+
+        // Round USD price to 2 decimal places
+        priceUsd = Math.round(priceUsd * 100) / 100;
+
+        // Convert USD price to IQD (rounded to nearest 250 IQD for realistic Iraqi Dinar cash representation)
+        const exactIqd = priceUsd * usdToIqdRate;
+        const priceIqd = Math.round(exactIqd / 250) * 250;
+
+        // Clean display name (remove trailing timestamp like _20250318)
+        const cleanName = (p.name || '')
+          .replace(/_\d{8,}$/, '')
+          .replace(/_/g, ' ')
+          .trim();
+
+        const rawCountriesIncluded = (p.countries_included || '').trim();
+        const countriesList = rawCountriesIncluded
+          ? rawCountriesIncluded.split(',').map((c: string) => c.trim()).filter(Boolean)
+          : (p.countryIso2 ? [p.countryIso2] : []);
+
+        const isMultiCountry = (p.plan_type === 'region') || (countriesList.length > 1);
+
+        // Derive clean region name and display title
+        let regionName = '';
+        let displayCountry = rawCountriesIncluded || p.countryIso2 || 'International';
+
+        if (isMultiCountry) {
+          const nameWithoutData = cleanName
+            .replace(/\b\d+(\.\d+)?\s*(GB|MB)\b/gi, '')
+            .replace(/\b\d+\s*days?\s*unlim\b/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          const lower = nameWithoutData.toLowerCase();
+          if (lower.includes('middle east')) regionName = 'Middle East';
+          else if (lower.includes('europe')) regionName = 'Europe';
+          else if (lower.includes('north america')) regionName = 'North America';
+          else if (lower.includes('balkan')) regionName = 'Balkans';
+          else if (lower.includes('asia pacific')) regionName = 'Asia Pacific';
+          else if (lower.includes('sea')) regionName = 'Southeast Asia (SEA)';
+          else if (lower.includes('asia')) regionName = 'Asia';
+          else if (lower.includes('global lite')) regionName = 'Global Lite';
+          else if (lower.includes('global')) regionName = 'Global';
+          else if (lower.includes('latam') || lower.includes('latin')) regionName = 'Latin America';
+          else if (lower.includes('cis')) regionName = 'CIS (Eurasia)';
+          else if (lower.includes('japan') && countriesList.includes('South Korea')) regionName = 'Japan & South Korea';
+          else regionName = nameWithoutData || 'Regional';
+
+          displayCountry = regionName;
+        }
+
+        return {
+          id: p.id,
+          name: p.name,
+          displayName: cleanName || `${displayCountry} ${p.data || ''}${p.data_unit || 'GB'}`,
+          country: displayCountry,
+          countryIso2: p.countryIso2 || '',
+          iso3: p.iso3 || '',
+          image: p.image || (isMultiCountry ? 'https://cdn.yesim.app/flags/region/GLOBAL.png' : `https://cdn.yesim.app/flags/${p.iso3 || 'GLO'}.png`),
+          data: p.data || '1',
+          dataUnit: p.data_unit || 'GB',
+          days: parseInt(p.days, 10) || 7,
+          operators: p.operators || 'Local 4G/5G Network',
+          apn: p.apn || 'plus',
+          planType: (isMultiCountry ? 'region' : (p.plan_type || 'country')),
+          isMultiCountry,
+          regionName: regionName || undefined,
+          countriesIncluded: countriesList,
+          rawPrice: rawPriceNum,
+          rawCurrency: rawCurrency,
+          priceUsd: priceUsd,
+          priceIqd: priceIqd,
+        };
+      });
+
+      return res.json({
+        success: true,
+        count: plans.length,
+        plans,
+        rates: {
+          eurToUsd: eurToUsdRate,
+          usdToIqd: usdToIqdRate,
+          additionalUsdFee: additionalUsdFee,
+        },
+      });
+    } catch (error: any) {
+      console.error('[eSIM API] Error fetching eSIM plans:', error);
+      return res.status(500).json({
+        success: false,
+        error: error.message || 'Failed to fetch eSIM plans.',
+      });
+    }
+  });
+
   // Serve static files / Vite middleware
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

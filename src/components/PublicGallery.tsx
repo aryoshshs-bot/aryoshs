@@ -8,22 +8,24 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { 
   FileText, 
   Eye, 
-  ArrowUpRight,
-  Grid,
-  List as ListIcon,
-  Plane,
-  Plus,
-  Search,
-  X,
-  Sparkles,
-  Calendar,
-  Layers,
-  ArrowLeftRight,
-  Link as LinkIcon,
-  Check
+  ArrowUpRight, 
+  Grid, 
+  List as ListIcon, 
+  Plane, 
+  Plus, 
+  Search, 
+  X, 
+  Sparkles, 
+  Calendar, 
+  Layers, 
+  ArrowLeftRight, 
+  Link as LinkIcon, 
+  Check,
+  Wifi
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings } from '../types';
+import ESimSection from './ESimSection';
 
 interface PublicGalleryProps {
   pdfList: PDFMetadata[];
@@ -230,10 +232,18 @@ const PanelSection: React.FC<PanelSectionProps> = ({ tag, title, text, color, ic
 export default function PublicGallery({ pdfList, onView, onAdminClick, settings }: PublicGalleryProps) {
   const { tag } = useParams<{ tag: string }>();
   const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'packages' | 'esim'>('packages');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    // If URL has ?tab=esim or ?section=esim
+    if (searchParams.get('tab') === 'esim' || searchParams.get('section') === 'esim') {
+      setActiveTab('esim');
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     // Determine target panel tag from route parameter, query parameter, or hash anchor
@@ -304,50 +314,98 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
     <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white" dir="rtl">
       
       {/* Modern High-contrast Navigation Header */}
-      <nav className="fixed top-0 w-full bg-[#122E1F]/95 backdrop-blur-md py-3.5 md:py-4 z-40 border-b border-[#D4AF37]/30 flex justify-between items-center px-6 md:px-16 shadow-lg">
-        <div className="flex items-center gap-4">
+      <nav className="fixed top-0 w-full bg-[#122E1F]/95 backdrop-blur-md py-3 md:py-3.5 z-40 border-b border-[#D4AF37]/30 flex justify-between items-center px-4 md:px-16 shadow-lg">
+        <div className="flex items-center gap-3 md:gap-4">
           <img 
             src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
             alt="لوگۆی کۆچ تراڤڵ" 
-            className="h-10 md:h-12 w-auto object-contain transition-all hover:scale-105 filter drop-shadow"
+            className="h-9 md:h-12 w-auto object-contain transition-all hover:scale-105 filter drop-shadow cursor-pointer"
+            onClick={() => setActiveTab('packages')}
             referrerPolicy="no-referrer"
           />
-          <div className="flex flex-col border-r border-[#D4AF37]/40 pr-4">
-            <span className="font-sans text-lg md:text-xl leading-none text-white font-extrabold tracking-tight">کۆچ تراڤڵ</span>
-            <span className="text-[9px] text-[#D4AF37] font-bold tracking-widest mt-1 uppercase">COACH TRAVEL CO.</span>
+          <div className="flex flex-col border-r border-[#D4AF37]/40 pr-3 md:pr-4 cursor-pointer" onClick={() => setActiveTab('packages')}>
+            <span className="font-sans text-base md:text-xl leading-none text-white font-extrabold tracking-tight">کۆچ تراڤڵ</span>
+            <span className="text-[8px] md:text-[9px] text-[#D4AF37] font-bold tracking-widest mt-0.5 uppercase">COACH TRAVEL CO.</span>
           </div>
         </div>
+
+        {/* Central Switch Tabs: Packages vs eSIM */}
+        <div className="flex items-center gap-1 bg-[#0d2217]/90 p-1 rounded-xl border border-[#D4AF37]/30 shadow-inner">
+          <button 
+            onClick={() => setActiveTab('packages')}
+            className={`px-3 md:px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'packages'
+                ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                : 'text-emerald-100/90 hover:text-white'
+            }`}
+          >
+            <Plane size={14} className={activeTab === 'packages' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+            <span>پاکێجەکان</span>
+          </button>
+
+          <button 
+            onClick={() => setActiveTab('esim')}
+            className={`px-3 md:px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'esim'
+                ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                : 'text-emerald-100/90 hover:text-white'
+            }`}
+          >
+            <Wifi size={14} className={activeTab === 'esim' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+            <span>سیمکارتی eSIM</span>
+            <span className="bg-[#122E1F] text-[#F5DF97] text-[9px] font-black px-1.5 py-0.2 rounded border border-[#D4AF37]/40 hidden sm:inline-block">نوێ</span>
+          </button>
+        </div>
         
-        <div className="flex items-center gap-4">
-          <div className="hidden lg:flex items-center gap-2 bg-[#1B402B] border border-[#D4AF37]/30 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#F5DF97]">
+        <div className="flex items-center gap-3">
+          <div className="hidden xl:flex items-center gap-2 bg-[#1B402B] border border-[#D4AF37]/30 px-3 py-1.5 rounded-full text-xs font-bold text-[#F5DF97]">
             <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
             <span>سیستەم چالاکە</span>
           </div>
           <button 
             onClick={onAdminClick}
-            className="px-5 py-2.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-xs font-bold tracking-wider rounded-xl transition-all duration-300 active:scale-95 shadow-md cursor-pointer"
+            className="px-3.5 md:px-5 py-2 md:py-2.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-xs font-bold tracking-wider rounded-xl transition-all duration-300 active:scale-95 shadow-md cursor-pointer whitespace-nowrap"
           >
-            چوونەژوورەوەی ئەدمین
+            ئەدمین
           </button>
         </div>
       </nav>
 
-      {/* Hero Header Presentation */}
-      <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#122E1F] via-[#1B402B] to-brand-bg text-white border-b border-[#D4AF37]/20">
-        {/* Abstract background flight paths */}
-        <div className="absolute top-1/4 left-10 text-[#D4AF37]/10 rotate-45 pointer-events-none hidden md:block">
-          <Plane size={350} />
-        </div>
-        
-        <div className="max-w-5xl mx-auto flex flex-col items-center text-center relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 bg-[#D4AF37]/15 text-[#F5DF97] px-4 py-1.5 rounded-full text-xs font-black mb-6 border border-[#D4AF37]/30"
-          >
-            <Sparkles size={12} className="animate-pulse text-[#D4AF37]" />
-            باشترین بریکاری گەشتوگوزار لە عێراق
-          </motion.div>
+      {/* Conditionally Render eSIM View or Regular Packages Gallery */}
+      {activeTab === 'esim' ? (
+        <ESimSection settings={settings} onBackToPackages={() => setActiveTab('packages')} />
+      ) : (
+        <>
+          {/* Hero Header Presentation */}
+          <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#122E1F] via-[#1B402B] to-brand-bg text-white border-b border-[#D4AF37]/20">
+            {/* Abstract background flight paths */}
+            <div className="absolute top-1/4 left-10 text-[#D4AF37]/10 rotate-45 pointer-events-none hidden md:block">
+              <Plane size={350} />
+            </div>
+            
+            <div className="max-w-5xl mx-auto flex flex-col items-center text-center relative z-10">
+              <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="inline-flex items-center gap-2 bg-[#D4AF37]/15 text-[#F5DF97] px-4 py-1.5 rounded-full text-xs font-black border border-[#D4AF37]/30"
+                >
+                  <Sparkles size={12} className="animate-pulse text-[#D4AF37]" />
+                  باشترین بریکاری گەشتوگوزار لە عێراق
+                </motion.div>
+
+                {/* Quick Button to Jump to eSIM Section */}
+                <motion.button
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  onClick={() => setActiveTab('esim')}
+                  className="inline-flex items-center gap-1.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] px-3.5 py-1.5 rounded-full text-xs font-black transition-all shadow-md active:scale-95 cursor-pointer"
+                >
+                  <Wifi size={13} />
+                  <span>کڕینی سیمکارتی eSIM نێودەوڵەتی</span>
+                  <ArrowUpRight size={13} />
+                </motion.button>
+              </div>
 
           {/* Official Coach Travel Co. Package Banner (Identical to Official Package PDF Banners) */}
           <motion.div
@@ -726,6 +784,8 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
           )}
         </AnimatePresence>
       </main>
+        </>
+      )}
 
       {/* Footer Branding & Social Layout */}
       <footer className="py-12 md:py-20 px-6 md:px-16 border-t border-brand-border bg-brand-surface">

@@ -15,6 +15,7 @@ import PublicGallery from './components/PublicGallery';
 import AdminPortal from './components/AdminPortal';
 import LoginCard from './components/LoginCard';
 import PDFViewer from './components/PDFViewer';
+import ESimSection from './components/ESimSection';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { packageService } from './lib/packageService';
@@ -119,6 +120,13 @@ function MainContent() {
             settings={settings}
             onView={(pdf) => navigate(`/package/${pdf.id}`)} 
             onAdminClick={() => navigate('/login')} 
+          />
+        } />
+
+        <Route path="/esim" element={
+          <ESimSection 
+            settings={settings}
+            onBackToPackages={() => navigate('/')}
           />
         } />
         

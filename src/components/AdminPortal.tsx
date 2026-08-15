@@ -22,7 +22,9 @@ import {
   X,
   Sparkles,
   Loader2,
-  Edit as EditIcon
+  Edit as EditIcon,
+  Smartphone,
+  Wifi
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings, Panel } from '../types';
@@ -75,7 +77,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     }
     
     if (!editExternalUrl.trim()) {
-      alert('تکایە دینگی پاکێجەکە بنووسە.');
+      alert('تکایە لینکی پاکێجەکە بنووسە.');
       return;
     }
 
@@ -87,7 +89,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         title: editTitle.trim(),
         url: editExternalUrl.trim(),
         isEidPackage: editIsEidPackage,
-        panelTag: editSelectedPanelTag || undefined,
+        panelTag: editSelectedPanelTag || undefined
       };
 
       if (!updatedPdf.panelTag) {
@@ -216,7 +218,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
         url: pdfExternalUrl.trim(),
         uploadDate: Date.now(),
         authorId: 'admin',
-        isEidPackage: isEidPackage,
+        isEidPackage: isEidPackage
       };
 
       // Only add optional fields if they have values to avoid Firestore 'undefined' errors
@@ -394,7 +396,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                        <button 
                         onClick={() => handleEditClick(pdf)}
                         className="p-2.5 bg-[#F4F7F5] hover:bg-[#122E1F] hover:text-white rounded-xl border border-[#122E1F]/15 transition-all text-[#122E1F] shadow-sm cursor-pointer"
-                        title="دەستکاریکردنی نرخ"
+                        title="دەستکاریکردنی پاکێج"
                        >
                         <EditIcon size={18} />
                        </button>
@@ -539,6 +541,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                       </select>
                     </div>
                   )}
+
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 md:gap-4 pt-4 md:pt-6">
@@ -664,6 +667,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     </select>
                   </div>
                 )}
+
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 md:gap-4 pt-6">
@@ -830,6 +834,66 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                       onChange={(e) => setLocalSettings(prev => ({ ...prev, announcementLink: e.target.value }))}
                       className="w-full bg-white border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none"
                     />
+                  </div>
+                </div>
+
+                {/* eSIM Service Settings */}
+                <div className="p-6 bg-white rounded-2xl border border-brand-border space-y-4 shadow-sm">
+                  <div className="flex items-center justify-between border-b border-brand-border pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-2 bg-[#122E1F] text-[#F5DF97] rounded-lg">
+                        <Smartphone size={16} />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-brand-text leading-none">ڕێکخستنی سیمکارتی نێودەوڵەتی (eSIM)</h3>
+                        <span className="text-[9px] text-brand-muted font-bold mt-1 block">بەستنەوە بە Yesim API بە حیساباتی EUR -&gt; IQD + 3$</span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                      چالاکە
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">ژمارەی واتسئەپ بۆ وەرگرتنی داواکارییەکانی eSIM</label>
+                      <input 
+                        type="text"
+                        placeholder="7703330200 یان 9647703330200"
+                        dir="ltr"
+                        value={localSettings.esimSettings?.whatsappNumber || ''}
+                        onChange={(e) => setLocalSettings(prev => ({
+                          ...prev,
+                          esimSettings: {
+                            ...prev.esimSettings,
+                            whatsappNumber: e.target.value
+                          }
+                        }))}
+                        className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none font-mono"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase mr-1">ڕێژەی گۆڕین (١ دۆلار بە دینار)</label>
+                      <input 
+                        type="number"
+                        placeholder="1450"
+                        dir="ltr"
+                        value={localSettings.esimSettings?.usdToIqdRate || 1450}
+                        onChange={(e) => setLocalSettings(prev => ({
+                          ...prev,
+                          esimSettings: {
+                            ...prev.esimSettings,
+                            usdToIqdRate: parseFloat(e.target.value) || 1450
+                          }
+                        }))}
+                        className="w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-2.5 text-sm font-bold focus:border-brand-accent outline-none font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 leading-relaxed font-medium">
+                    ✨ سیستەم بە شێوەی ئۆتۆماتیکی نرخەکان لە Yesim API دەهێنێت، نرخی EUR دەگۆڕێت بۆ دیناری عێراقی (IQD) و بەپێی یاساکە بڕی ٣ دۆلار زیاد دەکات بۆ قازانج.
                   </div>
                 </div>
 

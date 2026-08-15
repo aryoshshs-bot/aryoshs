@@ -69,7 +69,7 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
   };
 
   return (
-    <div className="flex flex-col h-full bg-brand-bg text-brand-text font-sans selection:bg-[#D4AF37] selection:text-black">
+    <div className="flex flex-col h-full bg-brand-bg text-brand-text font-sans selection:bg-[#D4AF37] selection:text-black relative">
       {/* Header/Controls */}
       <div className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-[#D4AF37]/30 bg-[#122E1F] text-white shrink-0 z-10 shadow-lg">
         <div className="flex items-center gap-3 md:gap-4">
@@ -91,7 +91,7 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
           </div>
         </div>
 
-        <div className="flex items-center gap-3 md:gap-5">
+        <div className="flex items-center gap-3 md:gap-4">
           {/* Zoom Controls (Only show for native PDFs) */}
           {!isExternal && (
             <div className="hidden sm:flex items-center bg-[#1B402B] rounded-lg border border-[#D4AF37]/30 h-9 shadow-sm text-white" dir="ltr">
@@ -113,7 +113,7 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
             </div>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
             <a 
               href={url} 
               target="_blank"
@@ -126,7 +126,7 @@ export default function PDFViewer({ url, title, onClose, pdf }: PDFViewerProps) 
             {onClose && (
               <button 
                 onClick={onClose}
-                className="h-8 md:h-9 px-4 md:px-6 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-[11px] font-extrabold uppercase tracking-wide rounded-lg transition-all shadow-md active:scale-95 cursor-pointer"
+                className="h-8 md:h-9 px-4 md:px-6 bg-[#1B402B] hover:bg-[#235037] text-white border border-[#D4AF37]/40 text-[11px] font-extrabold uppercase tracking-wide rounded-lg transition-all shadow-md active:scale-95 cursor-pointer"
               >
                 داخستن
               </button>
