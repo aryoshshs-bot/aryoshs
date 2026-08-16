@@ -250,7 +250,9 @@ async function startServer() {
 
       const usdToIqdRate = parseFloat(req.query.usdToIqd as string) || 1450;
       const eurToUsdRate = parseFloat(req.query.eurToUsd as string) || 1.08;
-      const additionalUsdFee = req.query.additionalFee !== undefined ? parseFloat(req.query.additionalFee as string) || 0 : 0;
+      const additionalUsdFee = req.query.additionalFee !== undefined && req.query.additionalFee !== ''
+        ? (parseFloat(req.query.additionalFee as string) || 0)
+        : 5;
 
       let rawPlans: any[] = [];
 
@@ -343,21 +345,45 @@ async function startServer() {
           displayCountry = regionName;
         }
 
+        const rawDataStr = String(p.data || '').toLowerCase().trim();
+        const rawUnitStr = String(p.data_unit || '').toLowerCase().trim();
+        const rawNameStr = String(p.name || '').toLowerCase().trim();
+        const cleanNameLower = cleanName.toLowerCase();
+
+        const isUnlimited = 
+          rawDataStr.includes('unlim') ||
+          rawDataStr.includes('infinity') ||
+          rawDataStr === '999' ||
+          rawDataStr === '1000' ||
+          rawUnitStr.includes('unlim') ||
+          rawNameStr.includes('unlim') ||
+          rawNameStr.includes('unlimited') ||
+          cleanNameLower.includes('unlim') ||
+          cleanNameLower.includes('unlimited');
+
+        let dataDisplay = p.data || '1';
+        let unitDisplay = p.data_unit || 'GB';
+        if (isUnlimited) {
+          dataDisplay = 'بێسنوور (Unlimited)';
+          unitDisplay = 'ئینتەرنێت';
+        }
+
         return {
           id: p.id,
           name: p.name,
-          displayName: cleanName || `${displayCountry} ${p.data || ''}${p.data_unit || 'GB'}`,
+          displayName: cleanName || `${displayCountry} ${dataDisplay} ${unitDisplay}`,
           country: displayCountry,
           countryIso2: p.countryIso2 || '',
           iso3: p.iso3 || '',
           image: p.image || (isMultiCountry ? 'https://cdn.yesim.app/flags/region/GLOBAL.png' : `https://cdn.yesim.app/flags/${p.iso3 || 'GLO'}.png`),
-          data: p.data || '1',
-          dataUnit: p.data_unit || 'GB',
+          data: dataDisplay,
+          dataUnit: unitDisplay,
           days: parseInt(p.days, 10) || 7,
           operators: p.operators || 'Local 4G/5G Network',
           apn: p.apn || 'plus',
           planType: (isMultiCountry ? 'region' : (p.plan_type || 'country')),
           isMultiCountry,
+          isUnlimited,
           regionName: regionName || undefined,
           countriesIncluded: countriesList,
           rawPrice: rawPriceNum,

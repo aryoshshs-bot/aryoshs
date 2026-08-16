@@ -1315,6 +1315,82 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                     </p>
                   </div>
 
+                  {/* Pricing & Profit Margin Settings */}
+                  <div className="bg-[#122E1F]/5 p-5 rounded-2xl border border-[#122E1F]/10 space-y-4">
+                    <div className="flex items-center gap-2 text-[#122E1F]">
+                      <DollarSign size={18} className="text-[#D4AF37]" />
+                      <h4 className="font-extrabold text-sm">ڕێکخستنی نرخ و قازانجی دۆلار لەسەر سیمکارتەکان</h4>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-extrabold text-gray-700">زیادکردنی دۆلار لەسەر هەر پاکێجێک ($)</label>
+                        <div className="relative">
+                          <DollarSign size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <input
+                            type="number"
+                            step="0.5"
+                            min="0"
+                            dir="ltr"
+                            value={localSettings.esimSettings?.additionalUsdFee !== undefined ? localSettings.esimSettings.additionalUsdFee : 5}
+                            onChange={(e) => setLocalSettings(prev => ({
+                              ...prev,
+                              esimSettings: {
+                                ...prev.esimSettings,
+                                additionalUsdFee: parseFloat(e.target.value) || 0
+                              }
+                            }))}
+                            placeholder="5"
+                            className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 pl-8 text-sm font-mono font-bold focus:outline-none focus:border-[#D4AF37]"
+                          />
+                        </div>
+                        <p className="text-[10px] text-gray-500 font-bold">بڕی $5 زیاد دەکرێتە سەر هەموو نرخەکان</p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-extrabold text-gray-700">نرخی گۆڕینەوەی $1 بۆ دینار (IQD)</label>
+                        <input
+                          type="number"
+                          step="10"
+                          min="1000"
+                          dir="ltr"
+                          value={localSettings.esimSettings?.usdToIqdRate || 1450}
+                          onChange={(e) => setLocalSettings(prev => ({
+                            ...prev,
+                            esimSettings: {
+                              ...prev.esimSettings,
+                              usdToIqdRate: parseFloat(e.target.value) || 1450
+                            }
+                          }))}
+                          placeholder="1450"
+                          className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold focus:outline-none focus:border-[#D4AF37]"
+                        />
+                        <p className="text-[10px] text-gray-500 font-bold">بۆ نموونە: 1450 دینار</p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-extrabold text-gray-700">نرخی گۆڕینەوەی €1 بۆ دۆلار ($)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.5"
+                          dir="ltr"
+                          value={localSettings.esimSettings?.eurToUsdRate || 1.09}
+                          onChange={(e) => setLocalSettings(prev => ({
+                            ...prev,
+                            esimSettings: {
+                              ...prev.esimSettings,
+                              eurToUsdRate: parseFloat(e.target.value) || 1.09
+                            }
+                          }))}
+                          placeholder="1.09"
+                          className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold focus:outline-none focus:border-[#D4AF37]"
+                        />
+                        <p className="text-[10px] text-gray-500 font-bold">گۆڕینی یۆرۆی سێرڤەر بۆ دۆلار</p>
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Save Button */}
                   <div className="pt-4 flex justify-end">
                     <button

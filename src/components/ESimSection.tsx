@@ -55,20 +55,64 @@ const REGION_CATEGORIES = [
 
 const POPULAR_QUICK_DESTINATIONS = [
   { id: 'all', nameKu: 'هەموو', flag: '🌍' },
-  { id: 'Europe', nameKu: 'ئەوروپا', flag: '🇪🇺' },
-  { id: 'Middle East', nameKu: 'ڕۆژهەڵاتی ناوەڕاست', flag: '🕌' },
   { id: 'Turkey', nameKu: 'تورکیا', flag: '🇹🇷' },
-  { id: 'United Arab Emirates', nameKu: 'ئیمارات', flag: '🇦🇪' },
+  { id: 'United Arab Emirates', nameKu: 'ئیمارات (دوبەی)', flag: '🇦🇪' },
   { id: 'Saudi Arabia', nameKu: 'سعودیە', flag: '🇸🇦' },
-  { id: 'Georgia', nameKu: 'گورجستان', flag: '🇬🇪' },
   { id: 'Iran', nameKu: 'ئێران', flag: '🇮🇷' },
+  { id: 'Georgia', nameKu: 'گورجستان', flag: '🇬🇪' },
   { id: 'Egypt', nameKu: 'میسر', flag: '🇪🇬' },
   { id: 'United Kingdom', nameKu: 'بەریتانیا', flag: '🇬🇧' },
   { id: 'United States', nameKu: 'ئەمریکا', flag: '🇺🇸' },
+  { id: 'Europe', nameKu: 'ئەوروپا', flag: '🇪🇺' },
+  { id: 'Middle East', nameKu: 'ڕۆژهەڵاتی ناوەڕاست', flag: '🕌' },
   { id: 'Balkans', nameKu: 'بەڵکان', flag: '🏔️' },
   { id: 'Asia', nameKu: 'ئاسیا', flag: '🌏' },
   { id: 'Global', nameKu: 'جیهانی', flag: '🌐' },
 ];
+
+const REGIONAL_DESTINATIONS = new Set([
+  'all', 'europe', 'middle east', 'balkans', 'asia', 'global', 'global lite', 'north america', 'latin america', 'cis'
+]);
+
+function isDirectCountryMatch(plan: ESimPlan, dest: string): boolean {
+  if (!dest || dest === 'all') return false;
+  const destLower = dest.toLowerCase().trim();
+  const planCountryLower = (plan.country || '').toLowerCase().trim();
+  const kuName = (COUNTRY_NAMES_KU[plan.country] || '').toLowerCase().trim();
+  const iso2 = (plan.countryIso2 || '').toLowerCase().trim();
+  const iso3 = (plan.iso3 || '').toLowerCase().trim();
+
+  if (destLower === 'turkey') {
+    return (
+      (!plan.isMultiCountry && (planCountryLower.includes('turkey') || kuName.includes('تورکیا') || iso2 === 'tr' || iso3 === 'tur')) ||
+      planCountryLower === 'turkey'
+    );
+  }
+
+  return (
+    (!plan.isMultiCountry && (
+      planCountryLower === destLower ||
+      planCountryLower.includes(destLower) ||
+      kuName.includes(destLower) ||
+      (destLower.length === 2 && iso2 === destLower)
+    )) ||
+    planCountryLower === destLower
+  );
+}
+
+function isRegionalBundleMatch(plan: ESimPlan, dest: string): boolean {
+  if (!dest || dest === 'all') return false;
+  const destLower = dest.toLowerCase().trim();
+  return Boolean(
+    plan.isMultiCountry &&
+    plan.countriesIncluded &&
+    plan.countriesIncluded.some((c) => {
+      const cLower = c.toLowerCase().trim();
+      const ku = (COUNTRY_NAMES_KU[c] || '').toLowerCase().trim();
+      return cLower.includes(destLower) || ku.includes(destLower);
+    })
+  );
+}
 
 export default function ESimSection({ 
   settings, 
@@ -89,10 +133,11 @@ export default function ESimSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegionCategory, setSelectedRegionCategory] = useState('all');
   const [selectedDestination, setSelectedDestination] = useState('all');
+  const [destinationScope, setDestinationScope] = useState<'direct_only' | 'all'>('direct_only');
   const [selectedDataFilter, setSelectedDataFilter] = useState<string>('all');
   const [selectedDaysFilter, setSelectedDaysFilter] = useState<string>('all');
   const [planTypeFilter, setPlanTypeFilter] = useState<'all' | 'country' | 'region'>('all');
-  const [sortBy, setSortBy] = useState<'price-asc' | 'price-desc' | 'data-desc' | 'days-desc'>('price-asc');
+  const [sortBy, setSortBy] = useState<'unlimited-first' | 'price-asc' | 'price-desc' | 'data-desc' | 'days-desc'>('unlimited-first');
   
   // Pagination / Display limit state for 60fps rendering of 1500+ items
   const [displayedCount, setDisplayedCount] = useState<number>(40);
@@ -179,7 +224,7 @@ export default function ESimSection({
   // Reset pagination when search or filters change
   useEffect(() => {
     setDisplayedCount(40);
-  }, [searchQuery, selectedRegionCategory, selectedDestination, selectedDataFilter, selectedDaysFilter, planTypeFilter, sortBy]);
+  }, [searchQuery, selectedRegionCategory, selectedDestination, destinationScope, selectedDataFilter, selectedDaysFilter, planTypeFilter, sortBy]);
 
   // Filter and sort plans
   const filteredPlans = useMemo(() => {
@@ -218,16 +263,31 @@ export default function ESimSection({
         }
       }
 
-      // 2. Specific destination filter
+      // 2. Specific destination filter with country-priority
       if (selectedDestination !== 'all') {
-        const destLower = selectedDestination.toLowerCase();
-        const matchesCountry = 
-          plan.country.toLowerCase().includes(destLower) ||
-          (plan.regionName && plan.regionName.toLowerCase().includes(destLower)) ||
-          (COUNTRY_NAMES_KU[plan.country] && COUNTRY_NAMES_KU[plan.country].toLowerCase().includes(destLower)) ||
-          (plan.countriesIncluded && plan.countriesIncluded.some(c => c.toLowerCase().includes(destLower)));
-        
-        if (!matchesCountry) return false;
+        const destLower = selectedDestination.toLowerCase().trim();
+        const isRegionalKey = REGIONAL_DESTINATIONS.has(destLower);
+
+        if (!isRegionalKey) {
+          // It's a specific country like Turkey, UAE, Saudi, Georgia, Iran, etc.
+          const isDirect = isDirectCountryMatch(plan, selectedDestination);
+          const isRegional = isRegionalBundleMatch(plan, selectedDestination);
+
+          if (destinationScope === 'direct_only') {
+            if (!isDirect) return false;
+          } else {
+            if (!isDirect && !isRegional) return false;
+          }
+        } else {
+          // Regional destination match (e.g. Europe, Middle East, Global)
+          const matchesCountry = 
+            plan.country.toLowerCase().includes(destLower) ||
+            (plan.regionName && plan.regionName.toLowerCase().includes(destLower)) ||
+            (COUNTRY_NAMES_KU[plan.country] && COUNTRY_NAMES_KU[plan.country].toLowerCase().includes(destLower)) ||
+            (plan.countriesIncluded && plan.countriesIncluded.some(c => c.toLowerCase().includes(destLower)));
+          
+          if (!matchesCountry) return false;
+        }
       }
 
       // 3. Plan type filter
@@ -238,12 +298,17 @@ export default function ESimSection({
 
       // 4. Data size filter
       if (selectedDataFilter !== 'all') {
-        const dataNum = parseFloat(plan.data);
-        if (selectedDataFilter === '1' && dataNum > 1.5) return false;
-        if (selectedDataFilter === '3' && (dataNum < 2 || dataNum > 3.5)) return false;
-        if (selectedDataFilter === '5' && (dataNum < 4 || dataNum > 6)) return false;
-        if (selectedDataFilter === '10' && (dataNum < 8 || dataNum > 12)) return false;
-        if (selectedDataFilter === '20+' && dataNum < 15) return false;
+        if (selectedDataFilter === 'unlimited') {
+          if (!plan.isUnlimited) return false;
+        } else {
+          if (plan.isUnlimited) return false;
+          const dataNum = parseFloat(plan.data) || 0;
+          if (selectedDataFilter === '1' && dataNum > 1.5) return false;
+          if (selectedDataFilter === '3' && (dataNum < 2 || dataNum > 3.5)) return false;
+          if (selectedDataFilter === '5' && (dataNum < 4 || dataNum > 6)) return false;
+          if (selectedDataFilter === '10' && (dataNum < 8 || dataNum > 12)) return false;
+          if (selectedDataFilter === '20+' && dataNum < 15) return false;
+        }
       }
 
       // 5. Days filter
@@ -277,13 +342,43 @@ export default function ESimSection({
 
       return true;
     }).sort((a, b) => {
+      // Priority 1: Direct country packages over regional bundles when destination is selected
+      if (selectedDestination !== 'all' && !REGIONAL_DESTINATIONS.has(selectedDestination.toLowerCase())) {
+        const aDirect = isDirectCountryMatch(a, selectedDestination);
+        const bDirect = isDirectCountryMatch(b, selectedDestination);
+        if (aDirect && !bDirect) return -1;
+        if (!aDirect && bDirect) return 1;
+      }
+
+      // Priority 2: Unlimited packages ALWAYS appear first
+      const aUnlim = Boolean(a.isUnlimited);
+      const bUnlim = Boolean(b.isUnlimited);
+
+      if (sortBy === 'unlimited-first' || sortBy === 'price-asc' || selectedDestination !== 'all') {
+        if (aUnlim && !bUnlim) return -1;
+        if (!aUnlim && bUnlim) return 1;
+        
+        // If both are unlimited, sort by duration ascending (1 day -> 3 days -> 7 days -> 15 days -> 30 days)
+        if (aUnlim && bUnlim) {
+          if (a.days !== b.days) return a.days - b.days;
+          return a.priceIqd - b.priceIqd;
+        }
+      }
+
+      // Priority 3: User chosen sorting criteria
       if (sortBy === 'price-asc') return a.priceIqd - b.priceIqd;
       if (sortBy === 'price-desc') return b.priceIqd - a.priceIqd;
-      if (sortBy === 'data-desc') return parseFloat(b.data) - parseFloat(a.data);
+      if (sortBy === 'data-desc') {
+        const aData = a.isUnlimited ? 99999 : (parseFloat(a.data) || 0);
+        const bData = b.isUnlimited ? 99999 : (parseFloat(b.data) || 0);
+        return bData - aData;
+      }
       if (sortBy === 'days-desc') return b.days - a.days;
-      return 0;
+
+      // Default: sort by price ascending
+      return a.priceIqd - b.priceIqd;
     });
-  }, [plans, selectedRegionCategory, selectedDestination, planTypeFilter, selectedDataFilter, selectedDaysFilter, searchQuery, sortBy]);
+  }, [plans, selectedRegionCategory, selectedDestination, destinationScope, planTypeFilter, selectedDataFilter, selectedDaysFilter, searchQuery, sortBy]);
 
   // Paginated slice
   const visiblePlans = useMemo(() => {
@@ -512,30 +607,62 @@ export default function ESimSection({
               
               {/* Data Filter */}
               <div>
-                <label className="text-[11px] font-bold text-brand-muted block mb-1.5">
-                  قەبارەی ئینتەرنێت :
+                <label className="text-[11px] font-bold text-brand-muted block mb-1.5 flex items-center justify-between">
+                  <span>قەبارەی ئینتەرنێت :</span>
+                  {selectedDataFilter !== 'all' && (
+                    <button 
+                      onClick={() => setSelectedDataFilter('all')} 
+                      className="text-[10px] text-[#D4AF37] hover:underline font-black cursor-pointer"
+                    >
+                      هەمووی
+                    </button>
+                  )}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {['all', '1', '3', '5', '10', '20+'].map((df) => (
-                    <button
-                      key={df}
-                      onClick={() => setSelectedDataFilter(df)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                        selectedDataFilter === df
-                          ? 'bg-[#D4AF37] text-[#0d2217]'
-                          : 'bg-brand-surface text-brand-text border border-brand-border'
-                      }`}
-                    >
-                      {df === 'all' ? 'هەموو' : `${df} GB`}
-                    </button>
-                  ))}
+                  {[
+                    { id: 'all', label: 'هەموو' },
+                    { id: 'unlimited', label: '⚡ بێسنوور' },
+                    { id: '1', label: '1 GB' },
+                    { id: '3', label: '3 GB' },
+                    { id: '5', label: '5 GB' },
+                    { id: '10', label: '10 GB' },
+                    { id: '20+', label: '20+ GB' },
+                  ].map((df) => {
+                    const isSelected = selectedDataFilter === df.id;
+                    const isUnlim = df.id === 'unlimited';
+                    return (
+                      <button
+                        key={df.id}
+                        onClick={() => setSelectedDataFilter(df.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all cursor-pointer ${
+                          isSelected
+                            ? isUnlim
+                              ? 'bg-gradient-to-r from-[#D4AF37] to-[#F5DF97] text-[#0d2217] shadow-sm border border-[#D4AF37] scale-105'
+                              : 'bg-[#D4AF37] text-[#0d2217] shadow-xs'
+                            : isUnlim
+                              ? 'bg-amber-50 text-amber-900 border border-amber-300/80 hover:bg-amber-100/80'
+                              : 'bg-brand-surface text-brand-text border border-brand-border hover:bg-brand-surface/80'
+                        }`}
+                      >
+                        {df.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Validity Days Filter */}
               <div>
-                <label className="text-[11px] font-bold text-brand-muted block mb-1.5">
-                  ماوەی بەکارهێنان :
+                <label className="text-[11px] font-bold text-brand-muted block mb-1.5 flex items-center justify-between">
+                  <span>ماوەی بەکارهێنان :</span>
+                  {selectedDaysFilter !== 'all' && (
+                    <button 
+                      onClick={() => setSelectedDaysFilter('all')} 
+                      className="text-[10px] text-[#D4AF37] hover:underline font-black cursor-pointer"
+                    >
+                      هەمووی
+                    </button>
+                  )}
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {['all', '1', '7', '15', '30'].map((day) => (
@@ -544,8 +671,8 @@ export default function ESimSection({
                       onClick={() => setSelectedDaysFilter(day)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                         selectedDaysFilter === day
-                          ? 'bg-[#D4AF37] text-[#0d2217]'
-                          : 'bg-brand-surface text-brand-text border border-brand-border'
+                          ? 'bg-[#122E1F] text-[#F5DF97] shadow-xs'
+                          : 'bg-brand-surface text-brand-text border border-brand-border hover:bg-brand-surface/80'
                       }`}
                     >
                       {day === 'all' ? 'هەموو' : `${day} ڕۆژ`}
@@ -564,10 +691,11 @@ export default function ESimSection({
                   onChange={(e: any) => setSortBy(e.target.value)}
                   className="w-full bg-brand-surface border border-brand-border rounded-lg py-1.5 px-3 text-xs font-bold text-brand-text focus:outline-none focus:border-[#D4AF37] cursor-pointer"
                 >
-                  <option value="price-asc">هەرزانترین نرخ</option>
-                  <option value="price-desc">بەرزترین نرخ</option>
-                  <option value="data-desc">زۆرترین گێگابایت (GB)</option>
-                  <option value="days-desc">درێژترین ماوە (ڕۆژ)</option>
+                  <option value="unlimited-first">⚡ سەرەتا بێسنوور (Unlimited First)</option>
+                  <option value="price-asc">هەرزانترین نرخ (Price: Low to High)</option>
+                  <option value="price-desc">بەرزترین نرخ (Price: High to Low)</option>
+                  <option value="data-desc">زۆرترین گێگابایت (Data: High to Low)</option>
+                  <option value="days-desc">درێژترین ماوە (Days: Long to Short)</option>
                 </select>
               </div>
 
@@ -582,7 +710,7 @@ export default function ESimSection({
       <div className="max-w-7xl mx-auto px-4 md:px-12 py-10 md:py-16">
         
         {/* Header summary & Refresh */}
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8 pb-4 border-b border-brand-border">
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 pb-4 border-b border-brand-border">
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-[#122E1F] text-[#F5DF97] rounded-xl">
               <Smartphone size={22} />
@@ -625,6 +753,68 @@ export default function ESimSection({
             </button>
           </div>
         </div>
+
+        {/* Selected Country Active Focus Banner */}
+        {selectedDestination !== 'all' && (
+          <div className="mb-8 bg-gradient-to-r from-amber-50/70 via-white to-white rounded-3xl p-5 md:p-6 border-2 border-[#D4AF37]/50 shadow-sm flex flex-col md:flex-row items-center justify-between gap-5 text-right">
+            <div className="flex items-center gap-4 w-full md:w-auto">
+              <div className="w-14 h-14 rounded-2xl bg-white border-2 border-[#D4AF37]/40 flex items-center justify-center text-3xl shadow-sm shrink-0">
+                {selectedDestination === 'Turkey' ? '🇹🇷' : 
+                 selectedDestination === 'United Arab Emirates' ? '🇦🇪' :
+                 selectedDestination === 'Saudi Arabia' ? '🇸🇦' :
+                 selectedDestination === 'Georgia' ? '🇬🇪' :
+                 selectedDestination === 'Iran' ? '🇮🇷' :
+                 selectedDestination === 'Egypt' ? '🇪🇬' :
+                 selectedDestination === 'United Kingdom' ? '🇬🇧' :
+                 selectedDestination === 'United States' ? '🇺🇸' :
+                 selectedDestination === 'Europe' ? '🇪🇺' :
+                 selectedDestination === 'Middle East' ? '🕌' : '📍'}
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg md:text-xl font-black text-[#122E1F]">
+                    پاکێجەکانی {COUNTRY_NAMES_KU[selectedDestination] || selectedDestination}
+                  </h3>
+                  <span className="bg-[#D4AF37] text-[#0d2217] text-[11px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
+                    <Sparkles size={12} />
+                    <span>پاکێجە بێسنوورەکان (Unlimited) لە سەرەوەن</span>
+                  </span>
+                </div>
+                <p className="text-xs text-brand-muted font-bold">
+                  ⚡ {filteredPlans.filter(p => p.isUnlimited).length} پاکێجی بێسنوور • {filteredPlans.length} پاکێجی تەواو بەردەستە
+                </p>
+              </div>
+            </div>
+
+            {/* Scope toggle for specific single countries */}
+            {!REGIONAL_DESTINATIONS.has(selectedDestination.toLowerCase()) && (
+              <div className="flex items-center gap-2 bg-brand-surface p-1.5 rounded-2xl border border-brand-border w-full md:w-auto justify-center">
+                <button
+                  type="button"
+                  onClick={() => setDestinationScope('direct_only')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    destinationScope === 'direct_only'
+                      ? 'bg-[#122E1F] text-[#F5DF97] shadow-sm'
+                      : 'text-brand-muted hover:text-brand-text'
+                  }`}
+                >
+                  <span>📍 تەنها پاکێجی تایبەتی {COUNTRY_NAMES_KU[selectedDestination] || selectedDestination}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDestinationScope('all')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                    destinationScope === 'all'
+                      ? 'bg-[#122E1F] text-[#F5DF97] shadow-sm'
+                      : 'text-brand-muted hover:text-brand-text'
+                  }`}
+                >
+                  <span>🌐 پاکێجە ناوچەییەکان بە کۆمەڵ</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading && (
@@ -689,17 +879,22 @@ export default function ESimSection({
                 const countryKu = COUNTRY_NAMES_KU[plan.country] || plan.country;
                 const isCopied = copiedPlanId === plan.id;
                 const whatsappUrl = esimService.getWhatsAppOrderUrl(plan, whatsappNumber);
+                const isUnlimited = Boolean(plan.isUnlimited);
 
                 return (
                   <motion.div
                     key={plan.id}
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white rounded-2xl border-2 border-brand-border/80 hover:border-[#D4AF37] transition-all duration-300 shadow-sm hover:shadow-xl flex flex-col justify-between overflow-hidden group relative"
+                    className={`rounded-2xl border-2 transition-all duration-300 flex flex-col justify-between overflow-hidden group relative ${
+                      isUnlimited
+                        ? 'bg-gradient-to-b from-amber-50/40 via-white to-white border-[#D4AF37] shadow-md hover:shadow-2xl ring-1 ring-[#D4AF37]/30'
+                        : 'bg-white border-brand-border/80 hover:border-[#D4AF37] shadow-sm hover:shadow-xl'
+                    }`}
                   >
-                    {/* Top Bar with Country Flag and Name */}
+                    {/* Top Bar with Country Flag, Name, and Badges */}
                     <div className="p-5 pb-3">
-                      <div className="flex items-center justify-between gap-3 mb-2">
+                      <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img 
                             src={plan.image} 
@@ -719,16 +914,25 @@ export default function ESimSection({
                           </div>
                         </div>
 
-                        {plan.isMultiCountry ? (
-                          <span className="text-[10px] font-black bg-[#D4AF37]/20 text-[#0d2217] px-2 py-0.5 rounded-md border border-[#D4AF37]/40 flex items-center gap-1 shrink-0">
-                            <Globe2 size={11} className="text-[#0d2217]" />
-                            <span>{plan.countriesIncluded?.length ? `${plan.countriesIncluded.length} وڵات` : 'ناوچەیی'}</span>
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-black bg-[#122E1F]/10 text-[#122E1F] px-2 py-0.5 rounded-md border border-[#122E1F]/15 shrink-0">
-                            یەک وڵات
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isUnlimited && (
+                            <span className="text-[10px] font-black bg-gradient-to-r from-[#D4AF37] to-[#F5DF97] text-[#0d2217] px-2.5 py-0.5 rounded-full border border-[#D4AF37] shadow-2xs flex items-center gap-1">
+                              <Sparkles size={11} />
+                              <span>بێسنوور</span>
+                            </span>
+                          )}
+
+                          {plan.isMultiCountry ? (
+                            <span className="text-[10px] font-black bg-[#D4AF37]/20 text-[#0d2217] px-2 py-0.5 rounded-md border border-[#D4AF37]/40 flex items-center gap-1 shrink-0">
+                              <Globe2 size={11} className="text-[#0d2217]" />
+                              <span>{plan.countriesIncluded?.length ? `${plan.countriesIncluded.length} وڵات` : 'ناوچەیی'}</span>
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-black bg-[#122E1F]/10 text-[#122E1F] px-2 py-0.5 rounded-md border border-[#122E1F]/15 shrink-0">
+                              یەک وڵات
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Multi-country preview banner */}
@@ -743,15 +947,32 @@ export default function ESimSection({
                       )}
 
                       {/* Data Size & Duration Badge */}
-                      <div className="bg-[#122E1F]/5 rounded-xl p-3.5 border border-[#122E1F]/10 my-2.5 flex items-center justify-between">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-2xl font-black text-[#122E1F] tracking-tight">
-                            {plan.data}
-                          </span>
-                          <span className="text-xs font-bold text-[#D4AF37] uppercase">
-                            {plan.dataUnit}
-                          </span>
-                        </div>
+                      <div className={`rounded-xl p-3.5 border my-2.5 flex items-center justify-between ${
+                        isUnlimited
+                          ? 'bg-amber-50/80 border-amber-200/80'
+                          : 'bg-[#122E1F]/5 border-[#122E1F]/10'
+                      }`}>
+                        {isUnlimited ? (
+                          <div className="flex flex-col">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xl font-black text-[#122E1F] tracking-tight">
+                                ⚡ بێسنوور
+                              </span>
+                            </div>
+                            <span className="text-[10px] font-extrabold text-[#B28B23] tracking-wide">
+                              UNLIMITED DATA
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-2xl font-black text-[#122E1F] tracking-tight">
+                              {plan.data}
+                            </span>
+                            <span className="text-xs font-bold text-[#D4AF37] uppercase">
+                              {plan.dataUnit}
+                            </span>
+                          </div>
+                        )}
 
                         <div className="flex items-center gap-1.5 text-xs font-extrabold text-brand-muted bg-white px-2.5 py-1 rounded-lg border border-brand-border/60 shadow-xs">
                           <Clock size={12} className="text-[#D4AF37]" />

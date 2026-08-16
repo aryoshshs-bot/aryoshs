@@ -68,6 +68,7 @@ export interface ESimPlan {
   apn?: string;
   planType: 'country' | 'region';
   isMultiCountry: boolean;
+  isUnlimited?: boolean;
   regionName?: string;
   countriesIncluded: string[];
   rawPrice: number;

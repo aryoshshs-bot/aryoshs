@@ -213,7 +213,7 @@ export function transformRawYesimPlans(
 ): ESimPlan[] {
   const usdToIqdRate = options?.usdToIqdRate || 1450;
   const eurToUsdRate = options?.eurToUsdRate || 1.08;
-  const additionalUsdFee = options?.additionalUsdFee || 0;
+  const additionalUsdFee = options?.additionalUsdFee !== undefined ? options.additionalUsdFee : 5;
 
   return rawPlans.map((p: any) => {
     const rawPriceNum = parseFloat(p.price) || 0;
@@ -271,21 +271,45 @@ export function transformRawYesimPlans(
       displayCountry = regionName;
     }
 
+        const rawDataStr = String(p.data || '').toLowerCase().trim();
+        const rawUnitStr = String(p.data_unit || '').toLowerCase().trim();
+        const rawNameStr = String(p.name || '').toLowerCase().trim();
+        const cleanNameLower = cleanName.toLowerCase();
+
+        const isUnlimited = 
+          rawDataStr.includes('unlim') ||
+          rawDataStr.includes('infinity') ||
+          rawDataStr === '999' ||
+          rawDataStr === '1000' ||
+          rawUnitStr.includes('unlim') ||
+          rawNameStr.includes('unlim') ||
+          rawNameStr.includes('unlimited') ||
+          cleanNameLower.includes('unlim') ||
+          cleanNameLower.includes('unlimited');
+
+        let dataDisplay = p.data || '1';
+        let unitDisplay = p.data_unit || 'GB';
+        if (isUnlimited) {
+          dataDisplay = 'بێسنوور (Unlimited)';
+          unitDisplay = 'ئینتەرنێت';
+        }
+
     return {
       id: p.id,
       name: p.name,
-      displayName: cleanName || `${displayCountry} ${p.data || ''}${p.data_unit || 'GB'}`,
+      displayName: cleanName || `${displayCountry} ${dataDisplay} ${unitDisplay}`,
       country: displayCountry,
       countryIso2: p.countryIso2 || '',
       iso3: p.iso3 || '',
       image: p.image || (isMultiCountry ? 'https://cdn.yesim.app/flags/region/GLOBAL.png' : `https://cdn.yesim.app/flags/${p.iso3 || 'GLO'}.png`),
-      data: p.data || '1',
-      dataUnit: p.data_unit || 'GB',
+      data: dataDisplay,
+      dataUnit: unitDisplay,
       days: parseInt(p.days, 10) || 7,
       operators: p.operators || 'Local 4G/5G Network',
       apn: p.apn || 'plus',
       planType: (isMultiCountry ? 'region' : (p.plan_type || 'country')),
       isMultiCountry,
+      isUnlimited,
       regionName: regionName || undefined,
       countriesIncluded: countriesList,
       rawPrice: rawPriceNum,
@@ -308,7 +332,9 @@ export const esimService = {
   }): Promise<ESimApiResponse> {
     const usdToIqdRate = options?.usdToIqdRate || 1450;
     const eurToUsdRate = options?.eurToUsdRate || 1.08;
-    const additionalUsdFee = options?.additionalUsdFee || 0;
+    const additionalUsdFee = options?.additionalUsdFee !== undefined ? options.additionalUsdFee : 5;
+
+    const cacheKey = `esim_cached_plans_v2_${usdToIqdRate}_${eurToUsdRate}_${additionalUsdFee}`;
 
     // 1. Try local server API route (used when running full-stack / container)
     try {
@@ -329,7 +355,7 @@ export const esimService = {
           if (data.success && Array.isArray(data.plans) && data.plans.length > 0) {
             // Save to localStorage for instant offline access
             try {
-              localStorage.setItem('esim_cached_plans_v1', JSON.stringify({
+              localStorage.setItem(cacheKey, JSON.stringify({
                 timestamp: Date.now(),
                 plans: data.plans,
               }));
@@ -370,7 +396,7 @@ export const esimService = {
 
       // Save to localStorage cache
       try {
-        localStorage.setItem('esim_cached_plans_v1', JSON.stringify({
+        localStorage.setItem(cacheKey, JSON.stringify({
           timestamp: Date.now(),
           plans: transformedPlans,
         }));
@@ -388,7 +414,7 @@ export const esimService = {
 
       // 3. Fallback to localStorage cache if network is offline
       try {
-        const cachedStr = localStorage.getItem('esim_cached_plans_v1');
+        const cachedStr = localStorage.getItem(cacheKey) || localStorage.getItem('esim_cached_plans_v1');
         if (cachedStr) {
           const cachedObj = JSON.parse(cachedStr);
           if (cachedObj && Array.isArray(cachedObj.plans) && cachedObj.plans.length > 0) {
