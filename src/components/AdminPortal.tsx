@@ -46,12 +46,18 @@ import {
   Filter,
   Layers,
   DollarSign,
-  Globe
+  Globe,
+  Users,
+  UserCheck,
+  UserPlus,
+  PhoneCall,
+  MessageCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PDFMetadata, AppSettings, Panel, ESimOrder } from '../types';
+import { PDFMetadata, AppSettings, Panel, ESimOrder, CustomerUser } from '../types';
 import { packageService } from '../lib/packageService';
 import { orderService } from '../lib/orderService';
+import { customerAuthService, normalizePhoneNumber, formatPhoneForDisplay } from '../lib/customerAuthService';
 
 interface AdminPortalProps {
   onLogout: () => void;
@@ -64,7 +70,7 @@ interface AdminPortalProps {
 }
 
 export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView, settings, onUpdateSettings }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'fib_settings' | 'panels'>('packages');
+  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'fib_settings' | 'panels'>('packages');
   const [isUploading, setIsUploading] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
@@ -93,6 +99,28 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   const [declineReasonInput, setDeclineReasonInput] = useState('');
   const [isProcessingOrder, setIsProcessingOrder] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
+
+  // Customer Users Management State
+  const [users, setUsers] = useState<CustomerUser[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [userFilter, setUserFilter] = useState<'all' | 'with_orders' | 'no_orders'>('all');
+  const [selectedUserForOrders, setSelectedUserForOrders] = useState<CustomerUser | null>(null);
+
+  // Edit Customer User State
+  const [editingUser, setEditingUser] = useState<CustomerUser | null>(null);
+  const [editUserName, setEditUserName] = useState('');
+  const [editUserPhone, setEditUserPhone] = useState('');
+  const [editUserPassword, setEditUserPassword] = useState('');
+  const [editUserNotes, setEditUserNotes] = useState('');
+  const [isSavingUser, setIsSavingUser] = useState(false);
+
+  // Add Customer User State
+  const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserPhone, setNewUserPhone] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('123456');
+  const [newUserNotes, setNewUserNotes] = useState('');
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
 
   // Batch deletion & Order confirmation modal
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
@@ -153,6 +181,16 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   useEffect(() => {
     const unsubscribe = orderService.subscribeToAllOrders((allOrders) => {
       setOrders(allOrders);
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  // Subscribe to real-time registered customer users
+  useEffect(() => {
+    const unsubscribe = customerAuthService.subscribeToAllUsers((allUsers) => {
+      setUsers(allUsers);
     });
     return () => {
       unsubscribe();
@@ -457,14 +495,15 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   };
 
   const handleSelectAllFiltered = () => {
-    const filteredIds = filteredOrders.map(o => o.id);
-    const allSelected = filteredIds.every(id => selectedOrderIds.includes(id));
-    if (allSelected) {
-      // Unselect filtered
-      setSelectedOrderIds(prev => prev.filter(id => !filteredIds.includes(id)));
+    // Only select non-approved orders for deletion safety, or select all filtered
+    const nonApprovedFiltered = filteredOrders.filter(o => o.status !== 'approved').map(o => o.id);
+    const allNonApprovedSelected = nonApprovedFiltered.length > 0 && nonApprovedFiltered.every(id => selectedOrderIds.includes(id));
+    if (allNonApprovedSelected) {
+      // Unselect filtered non-approved
+      setSelectedOrderIds(prev => prev.filter(id => !nonApprovedFiltered.includes(id)));
     } else {
-      // Add all filtered
-      setSelectedOrderIds(prev => Array.from(new Set([...prev, ...filteredIds])));
+      // Add all filtered non-approved
+      setSelectedOrderIds(prev => Array.from(new Set([...prev, ...nonApprovedFiltered])));
     }
   };
 
@@ -474,12 +513,22 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
 
   // Delete Action Confirmations
   const handlePromptDeleteSingle = (order: ESimOrder) => {
+    if (order.status === 'approved') {
+      alert('داواکاری پەسەندکراو ناتوانرێت بسڕدرێتەوە بەهۆی پاراستنی مێژووی فرۆش و ژمێریاری.');
+      return;
+    }
     setDeleteOrderModalTarget({ type: 'single', order });
   };
 
   const handlePromptDeleteBatch = () => {
     if (selectedOrderIds.length === 0) return;
-    setDeleteOrderModalTarget({ type: 'batch', count: selectedOrderIds.length });
+    const approvedIds = new Set(orders.filter(o => o.status === 'approved').map(o => o.id));
+    const safeToDelete = selectedOrderIds.filter(id => !approvedIds.has(id));
+    if (safeToDelete.length === 0) {
+      alert('داواکارییە پەسەندکراوەکان پارێزراون لە سڕینەوە.');
+      return;
+    }
+    setDeleteOrderModalTarget({ type: 'batch', count: safeToDelete.length });
   };
 
   const handlePromptClearDeclined = () => {
@@ -499,16 +548,30 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
 
     try {
       if (target.type === 'single' && target.order) {
+        if (target.order.status === 'approved') {
+          alert('داواکاری پەسەندکراو پارێزراوە لە سڕینەوە.');
+          setDeleteOrderModalTarget(null);
+          setIsDeletingOrders(false);
+          return;
+        }
         const orderId = target.order.id;
         // Optimistically remove from state immediately
         setOrders(prev => prev.filter(o => o.id !== orderId));
         setSelectedOrderIds(prev => prev.filter(id => id !== orderId));
         await orderService.deleteOrder(orderId);
       } else if (target.type === 'batch') {
-        const idsToDelete = new Set(selectedOrderIds);
+        const approvedIds = new Set(orders.filter(o => o.status === 'approved').map(o => o.id));
+        const safeIdsToDelete = selectedOrderIds.filter(id => !approvedIds.has(id));
+        if (safeIdsToDelete.length === 0) {
+          alert('داواکارییە پەسەندکراوەکان پارێزراون لە سڕینەوە.');
+          setDeleteOrderModalTarget(null);
+          setIsDeletingOrders(false);
+          return;
+        }
+        const idsToDelete = new Set(safeIdsToDelete);
         setOrders(prev => prev.filter(o => !idsToDelete.has(o.id)));
         setSelectedOrderIds([]);
-        await orderService.deleteMultipleOrders(selectedOrderIds);
+        await orderService.deleteMultipleOrders(safeIdsToDelete);
       } else if (target.type === 'declined') {
         const declinedIds = new Set(orders.filter(o => o.status === 'declined').map(o => o.id));
         setOrders(prev => prev.filter(o => !declinedIds.has(o.id)));
@@ -522,6 +585,174 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
     } finally {
       setIsDeletingOrders(false);
     }
+  };
+
+  // Enriched Customer Users with Order & Financial Analytics
+  const enrichedUsers = users.map(user => {
+    const userCleanPhone = normalizePhoneNumber(user.phoneNumber);
+    const userOrders = orders.filter(o => {
+      if (o.userId && o.userId === user.id) return true;
+      if (o.userPhone && normalizePhoneNumber(o.userPhone) === userCleanPhone) return true;
+      return false;
+    });
+
+    const approvedUserOrders = userOrders.filter(o => o.status === 'approved');
+    const pendingUserOrders = userOrders.filter(o => o.status === 'pending');
+    const declinedUserOrders = userOrders.filter(o => o.status === 'declined');
+
+    const totalSpentIqd = approvedUserOrders.reduce((sum, o) => sum + (Number(o.priceIqd) || 0), 0);
+    const totalSpentUsd = approvedUserOrders.reduce((sum, o) => sum + (Number(o.priceUsd) || 0), 0);
+
+    return {
+      ...user,
+      ordersCount: userOrders.length,
+      approvedCount: approvedUserOrders.length,
+      pendingCount: pendingUserOrders.length,
+      declinedCount: declinedUserOrders.length,
+      totalSpentIqd,
+      totalSpentUsd,
+      orders: userOrders
+    };
+  });
+
+  const filteredUsers = enrichedUsers.filter(user => {
+    const term = userSearch.toLowerCase().trim();
+    const matchesSearch = !term || 
+      user.fullName.toLowerCase().includes(term) ||
+      user.phoneNumber.includes(term) ||
+      (user.notes && user.notes.toLowerCase().includes(term));
+
+    if (!matchesSearch) return false;
+
+    if (userFilter === 'with_orders') return user.ordersCount > 0;
+    if (userFilter === 'no_orders') return user.ordersCount === 0;
+
+    return true;
+  });
+
+  const totalUsersCount = users.length;
+  const usersWithOrdersCount = enrichedUsers.filter(u => u.ordersCount > 0).length;
+  const totalUserSpendIqd = enrichedUsers.reduce((sum, u) => sum + u.totalSpentIqd, 0);
+  const totalUserSpendUsd = enrichedUsers.reduce((sum, u) => sum + u.totalSpentUsd, 0);
+
+  // User Action Handlers
+  const handleOpenEditUser = (user: CustomerUser) => {
+    setEditingUser(user);
+    setEditUserName(user.fullName);
+    setEditUserPhone(user.phoneNumber);
+    setEditUserPassword(user.password || '');
+    setEditUserNotes(user.notes || '');
+  };
+
+  const handleSaveEditUser = async () => {
+    if (!editingUser) return;
+    if (!editUserName.trim()) {
+      alert('تکایە ناوی بەکارهێنەر بنووسە.');
+      return;
+    }
+    setIsSavingUser(true);
+    try {
+      const res = await customerAuthService.updateCustomerUser(editingUser.id, {
+        fullName: editUserName.trim(),
+        phoneNumber: normalizePhoneNumber(editUserPhone),
+        password: editUserPassword,
+        notes: editUserNotes
+      });
+      if (res.success) {
+        setEditingUser(null);
+      } else {
+        alert(res.error || 'نەتوانرا زانیارییەکان نوێ بکرێنەوە');
+      }
+    } catch (err) {
+      console.error('Failed to update user:', err);
+      alert('کێشەیەک ڕوویدا لە کاتی نوێکردنەوە');
+    } finally {
+      setIsSavingUser(false);
+    }
+  };
+
+  const handleCreateNewUser = async () => {
+    if (!newUserName.trim()) {
+      alert('تکایە ناوی بەکارهێنەر بنووسە.');
+      return;
+    }
+    if (!newUserPhone.trim() || normalizePhoneNumber(newUserPhone).length < 10) {
+      alert('تکایە ژمارە مۆبایلێکی دروست بنووسە (بۆ نموونە: 07701234567).');
+      return;
+    }
+    setIsCreatingUser(true);
+    try {
+      const res = await customerAuthService.createCustomerByAdmin({
+        fullName: newUserName.trim(),
+        phoneNumber: newUserPhone.trim(),
+        password: newUserPassword || '123456',
+        notes: newUserNotes
+      });
+      if (res.success) {
+        setShowAddUserModal(false);
+        setNewUserName('');
+        setNewUserPhone('');
+        setNewUserPassword('123456');
+        setNewUserNotes('');
+      } else {
+        alert(res.error || 'نەتوانرا بەکارهێنەر زیادبکرێت.');
+      }
+    } catch (err) {
+      console.error('Failed to create user:', err);
+      alert('کێشەیەک ڕوویدا لە دروستکردنی بەکارهێنەر');
+    } finally {
+      setIsCreatingUser(false);
+    }
+  };
+
+  const handleExportUsersCSV = () => {
+    if (enrichedUsers.length === 0) {
+      alert('هیچ بەکارهێنەرێک نییە بۆ داگرتن.');
+      return;
+    }
+
+    const headers = [
+      'ناوی کڕیار (Full Name)',
+      'ژمارەی مۆبایل (Phone Number)',
+      'وشەی نهێنی (Password)',
+      'بەرواری تۆماربوون (Joined Date)',
+      'کۆی داواکارییەکان (Total Orders)',
+      'داواکاری پەسەندکراو (Approved)',
+      'داواکاری چاوەڕوانکراو (Pending)',
+      'داواکاری ڕەتکراو (Declined)',
+      'کۆی کڕین بە دینار (Total Spent IQD)',
+      'کۆی کڕین بە دۆلار (Total Spent USD)',
+      'تێبینی کارگێڕی (Admin Notes)'
+    ];
+
+    const rows = enrichedUsers.map(u => {
+      const dateStr = new Date(u.createdAt).toLocaleString('en-GB');
+      return [
+        `"${(u.fullName || '').replace(/"/g, '""')}"`,
+        `"${(u.phoneNumber || '').replace(/"/g, '""')}"`,
+        `"${(u.password || '').replace(/"/g, '""')}"`,
+        `"${dateStr}"`,
+        `"${u.ordersCount}"`,
+        `"${u.approvedCount}"`,
+        `"${u.pendingCount}"`,
+        `"${u.declinedCount}"`,
+        `"${u.totalSpentIqd}"`,
+        `"${u.totalSpentUsd}"`,
+        `"${(u.notes || '').replace(/"/g, '""')}"`
+      ].join(',');
+    });
+
+    const csvContent = '\uFEFF' + [headers.map(h => `"${h}"`).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const today = new Date().toISOString().split('T')[0];
+    link.setAttribute('href', url);
+    link.setAttribute('download', `CoachTravel_Customers_${today}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // CSV Export Engine with UTF-8 BOM for Excel Kurdish/Arabic support
@@ -650,6 +881,26 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 {pendingOrdersCount > 0 && (
                   <span className="bg-amber-500 text-black text-[11px] font-black px-2 py-0.5 rounded-full shadow shrink-0 hidden md:inline-block animate-pulse">
                     {pendingOrdersCount} نوێ
+                  </span>
+                )}
+              </li>
+
+              {/* Users Management Tab */}
+              <li 
+                onClick={() => setActiveTab('users')}
+                className={`px-3 py-3 md:px-5 md:py-3.5 rounded-xl cursor-pointer flex items-center justify-between gap-4 text-sm font-bold uppercase tracking-wide transition-all relative ${
+                  activeTab === 'users'
+                    ? 'bg-[#1B402B] border border-[#D4AF37]/40 text-[#F5DF97] shadow-sm'
+                    : 'text-emerald-100/80 hover:bg-[#1B402B]/60 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center justify-center md:justify-start gap-4">
+                  <Users size={20} className="md:w-5 md:h-5 text-[#D4AF37]" />
+                  <span className="hidden md:block">بەکارهێنەران</span>
+                </div>
+                {users.length > 0 && (
+                  <span className="bg-emerald-600/90 text-white text-[11px] font-bold px-2 py-0.5 rounded-full shadow shrink-0 hidden md:inline-block">
+                    {users.length}
                   </span>
                 )}
               </li>
@@ -1145,13 +1396,294 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                                 </button>
                               )}
 
+                              {order.status === 'approved' ? (
+                                <span
+                                  className="px-3 py-2 text-emerald-700 bg-emerald-100/70 border border-emerald-300 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm"
+                                  title="داواکاری پەسەندکراو پارێزراوە لە سڕینەوە بۆ پاراستنی مێژووی ژمێریاری"
+                                >
+                                  <ShieldCheck size={16} className="text-emerald-700" />
+                                  <span>پارێزراو</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handlePromptDeleteSingle(order)}
+                                  className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                                  title="سڕینەوەی ئەم داواکارییە"
+                                >
+                                  <Trash2 size={17} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* VIEW: USER MANAGEMENT */}
+            {activeTab === 'users' && (
+              <div>
+                <header className="mb-6 md:mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl md:text-4xl font-sans font-extrabold tracking-tight mb-2 text-[#0F2218] uppercase flex items-center gap-3">
+                      <Users className="text-[#D4AF37]" size={32} />
+                      <span>بەڕێوەبردنی بەکارهێنەران و کڕیاران</span>
+                    </h1>
+                    <p className="text-sm text-emerald-900/70 font-bold">
+                      لیستی هەموو بەکارهێنەرانی تۆمارکراو، مێژووی داواکارییەکان، ژمارەی پەیوەندی و تێبینییەکان
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddUserModal(true)}
+                      className="bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] px-5 py-3 rounded-2xl font-black text-xs flex items-center gap-2 shadow-md transition-transform active:scale-95 cursor-pointer border border-[#D4AF37]/30"
+                    >
+                      <UserPlus size={16} />
+                      <span>زیادکردنی بەکارهێنەری نوێ</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleExportUsersCSV}
+                      className="bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 px-4 py-3 rounded-2xl font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
+                      title="داگرتنی لیستی بەکارهێنەران بە فایلی ئێکسڵ"
+                    >
+                      <Download size={15} className="text-emerald-700" />
+                      <span>داگرتنی ئێکسڵ (CSV)</span>
+                    </button>
+                  </div>
+                </header>
+
+                {/* Users Analytics Bento Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                  <div className="bg-white p-5 rounded-3xl border border-[#122E1F]/10 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Users size={24} />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500 font-bold block">کۆی بەکارهێنەران</span>
+                      <span className="text-2xl font-black font-mono text-[#0F2218]">{totalUsersCount}</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-3xl border border-[#122E1F]/10 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                      <UserCheck size={24} />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500 font-bold block">کڕیارانی چالاک (بە کڕینەوە)</span>
+                      <span className="text-2xl font-black font-mono text-amber-800">{usersWithOrdersCount}</span>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-3xl border border-[#122E1F]/10 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                      <ShoppingBag size={24} />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500 font-bold block">کۆی سیمکارتی فرۆشراو بە ئەندامان</span>
+                      <span className="text-2xl font-black font-mono text-blue-800">
+                        {enrichedUsers.reduce((sum, u) => sum + u.approvedCount, 0)} دانە
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-3xl border border-[#122E1F]/10 shadow-sm flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-900/10 text-emerald-900 flex items-center justify-center shrink-0">
+                      <DollarSign size={24} />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500 font-bold block">کۆی خەرجی ئەندامان (IQD)</span>
+                      <span className="text-xl font-black font-mono text-emerald-800">
+                        {totalUserSpendIqd.toLocaleString()} IQD
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Filter and Search Bar */}
+                <div className="bg-white rounded-3xl p-4 md:p-6 border border-[#122E1F]/10 shadow-sm mb-6 space-y-4">
+                  <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                    {/* Filters */}
+                    <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
+                      <button
+                        type="button"
+                        onClick={() => setUserFilter('all')}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          userFilter === 'all'
+                            ? 'bg-[#122E1F] text-[#F5DF97] shadow-sm'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        هەموو بەکارهێنەران ({totalUsersCount})
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setUserFilter('with_orders')}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          userFilter === 'with_orders'
+                            ? 'bg-[#122E1F] text-[#F5DF97] shadow-sm'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        کڕیارانی خاوەن داواکاری ({usersWithOrdersCount})
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setUserFilter('no_orders')}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          userFilter === 'no_orders'
+                            ? 'bg-[#122E1F] text-[#F5DF97] shadow-sm'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        تۆمارکراوی بێ داواکاری ({totalUsersCount - usersWithOrdersCount})
+                      </button>
+                    </div>
+
+                    {/* Search */}
+                    <div className="relative w-full md:w-80">
+                      <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <input
+                        type="text"
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="گەڕان بەپێی ناوی کڕیار، ژمارە، یان تێبینی..."
+                        className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl px-3 py-2.5 pl-9 text-xs font-bold focus:outline-none focus:border-[#D4AF37]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Users List */}
+                <div className="space-y-4">
+                  {filteredUsers.length === 0 ? (
+                    <div className="bg-white rounded-3xl p-12 text-center border border-gray-200 shadow-sm">
+                      <Users size={48} className="mx-auto text-gray-300 mb-3" />
+                      <h3 className="text-base font-extrabold text-gray-700 mb-1">هیچ بەکارهێنەرێک نەدۆزرایەوە</h3>
+                      <p className="text-xs text-gray-500">بەپێی مەرجەکانی گەڕانەکەت هیچ ئەنجامێک بەردەست نییە.</p>
+                    </div>
+                  ) : (
+                    filteredUsers.map((user) => {
+                      const cleanPhone = normalizePhoneNumber(user.phoneNumber);
+                      const waPhone = cleanPhone.startsWith('0') ? cleanPhone.slice(1) : cleanPhone;
+                      const waLink = `https://wa.me/964${waPhone}`;
+
+                      return (
+                        <div
+                          key={user.id}
+                          className="bg-white rounded-2xl p-5 border border-gray-200 hover:border-[#122E1F]/30 transition-all shadow-sm"
+                        >
+                          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            {/* User Profile Info */}
+                            <div className="flex items-start gap-4">
+                              {/* Avatar */}
+                              <div className="w-12 h-12 rounded-2xl bg-[#122E1F] text-[#F5DF97] font-black text-lg flex items-center justify-center shrink-0 shadow-sm">
+                                {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+                              </div>
+
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                  <span className="font-black text-base text-[#0F2218]">{user.fullName}</span>
+                                  
+                                  {user.approvedCount > 0 && (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">
+                                      <CheckCircle2 size={12} /> کڕیاری پەسەندکراو
+                                    </span>
+                                  )}
+
+                                  <span className="text-xs text-gray-400 font-mono">
+                                    تۆماربووە لە: {new Date(user.createdAt).toLocaleDateString('ku-IQ')}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-3 text-xs text-gray-600 flex-wrap">
+                                  <span className="font-mono font-bold bg-gray-100 px-2.5 py-1 rounded-lg text-gray-800" dir="ltr">
+                                    📱 {formatPhoneForDisplay(user.phoneNumber)}
+                                  </span>
+
+                                  {user.password && (
+                                    <span className="text-[11px] text-gray-400 font-mono bg-gray-50 px-2 py-0.5 rounded border border-gray-200">
+                                      🔑 {user.password}
+                                    </span>
+                                  )}
+
+                                  <span>•</span>
+
+                                  <span>
+                                    کۆی داواکاری: <strong className="font-mono text-gray-900">{user.ordersCount}</strong> دانە
+                                  </span>
+
+                                  {user.totalSpentIqd > 0 && (
+                                    <>
+                                      <span>•</span>
+                                      <span>
+                                        کۆی کڕین: <strong className="text-emerald-700 font-mono font-black">{user.totalSpentIqd.toLocaleString()} IQD</strong> (${user.totalSpentUsd})
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+
+                                {user.notes && (
+                                  <div className="text-xs text-amber-900 bg-amber-50/80 p-2 rounded-xl border border-amber-200/60 mt-2 max-w-xl">
+                                    <strong>تێبینی کارگێڕ:</strong> {user.notes}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* User Action Buttons (strictly NO delete user button) */}
+                            <div className="flex items-center gap-2 self-end lg:self-center flex-wrap">
+                              {/* View Customer Orders */}
                               <button
                                 type="button"
-                                onClick={() => handlePromptDeleteSingle(order)}
-                                className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-                                title="سڕینەوەی ئەم داواکارییە"
+                                onClick={() => setSelectedUserForOrders(user)}
+                                className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm transition-transform active:scale-95 ${
+                                  user.ordersCount > 0
+                                    ? 'bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97]'
+                                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                                }`}
                               >
-                                <Trash2 size={17} />
+                                <ShoppingBag size={14} />
+                                <span>داواکارییەکان ({user.ordersCount})</span>
+                              </button>
+
+                              {/* WhatsApp Contact */}
+                              <a
+                                href={waLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="p-2.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 rounded-xl transition-colors cursor-pointer"
+                                title="گفتوگۆی واتسئەپ لەگەڵ ئەم بەکارهێنەرە"
+                              >
+                                <MessageCircle size={16} />
+                              </a>
+
+                              {/* Phone Call */}
+                              <a
+                                href={`tel:${user.phoneNumber}`}
+                                className="p-2.5 bg-gray-100 hover:bg-gray-800 hover:text-white text-gray-700 rounded-xl transition-colors cursor-pointer"
+                                title="پەیوەندی تەلەفۆنی"
+                              >
+                                <PhoneCall size={16} />
+                              </a>
+
+                              {/* Edit Customer Profile */}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditUser(user)}
+                                className="p-2.5 bg-gray-100 hover:bg-[#122E1F] hover:text-[#F5DF97] text-gray-700 rounded-xl transition-colors cursor-pointer"
+                                title="دەستکاریکردنی زانیارییەکانی بەکارهێنەر"
+                              >
+                                <EditIcon size={16} />
                               </button>
                             </div>
                           </div>
@@ -1814,7 +2346,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
       {/* Full-Screen Receipt Viewer Modal */}
       <AnimatePresence>
         {selectedReceiptUrl && (
-          <div className="fixed inset-0 z-[150] bg-black/90 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[180] bg-black/90 flex items-center justify-center p-4">
             <div className="relative max-w-2xl max-h-[90vh] bg-[#122E1F] p-4 rounded-3xl border-2 border-[#D4AF37] shadow-2xl text-center">
               <button
                 type="button"
@@ -1830,6 +2362,399 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 className="max-h-[75vh] w-auto object-contain rounded-2xl mx-auto border border-white/20"
               />
             </div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Customer Orders History Modal */}
+      <AnimatePresence>
+        {selectedUserForOrders && (
+          <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" dir="rtl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] shadow-2xl border border-[#D4AF37]/30 flex flex-col overflow-hidden text-right"
+            >
+              {/* Header */}
+              <div className="bg-[#122E1F] text-white p-6 border-b border-[#D4AF37]/30 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-[#D4AF37]/20 border border-[#D4AF37]/40 flex items-center justify-center text-[#F5DF97] font-black text-lg">
+                    {selectedUserForOrders.fullName ? selectedUserForOrders.fullName.charAt(0).toUpperCase() : 'U'}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-black text-[#F5DF97] flex items-center gap-2">
+                      <span>مێژووی داواکارییەکانی {selectedUserForOrders.fullName}</span>
+                    </h3>
+                    <p className="text-xs text-emerald-100/70 font-mono" dir="ltr">
+                      📱 {formatPhoneForDisplay(selectedUserForOrders.phoneNumber)}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedUserForOrders(null)}
+                  className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-full cursor-pointer transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="p-6 overflow-y-auto space-y-6 flex-1">
+                {(() => {
+                  const cleanPhone = normalizePhoneNumber(selectedUserForOrders.phoneNumber);
+                  const userOrdersList = orders.filter(o => 
+                    (o.userId && o.userId === selectedUserForOrders.id) ||
+                    (o.userPhone && normalizePhoneNumber(o.userPhone) === cleanPhone)
+                  );
+
+                  const approvedList = userOrdersList.filter(o => o.status === 'approved');
+                  const spentIqd = approvedList.reduce((sum, o) => sum + (Number(o.priceIqd) || 0), 0);
+                  const spentUsd = approvedList.reduce((sum, o) => sum + (Number(o.priceUsd) || 0), 0);
+
+                  return (
+                    <>
+                      {/* Summary Cards */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="bg-[#F4F7F5] p-4 rounded-2xl border border-gray-200">
+                          <span className="text-xs text-gray-500 font-bold block mb-1">کۆی داواکارییەکان</span>
+                          <span className="text-xl font-black font-mono text-[#0F2218]">{userOrdersList.length} دانە</span>
+                        </div>
+                        <div className="bg-[#F4F7F5] p-4 rounded-2xl border border-gray-200">
+                          <span className="text-xs text-gray-500 font-bold block mb-1">داواکاری پەسەندکراو</span>
+                          <span className="text-xl font-black font-mono text-emerald-700">{approvedList.length} دانە</span>
+                        </div>
+                        <div className="bg-[#F4F7F5] p-4 rounded-2xl border border-gray-200">
+                          <span className="text-xs text-gray-500 font-bold block mb-1">کۆی کڕینی تەواوکراو</span>
+                          <span className="text-xl font-black font-mono text-emerald-800">{spentIqd.toLocaleString()} IQD</span>
+                          <span className="text-xs font-mono text-gray-500 block">(${spentUsd})</span>
+                        </div>
+                      </div>
+
+                      {/* Orders List */}
+                      <div>
+                        <h4 className="text-sm font-black text-[#0F2218] mb-3 flex items-center gap-2">
+                          <ShoppingBag size={16} className="text-[#D4AF37]" />
+                          <span>سەرجەم داواکارییەکانی ئەم بەکارهێنەرە ({userOrdersList.length})</span>
+                        </h4>
+
+                        {userOrdersList.length === 0 ? (
+                          <div className="bg-gray-50 p-8 rounded-2xl text-center border border-gray-200">
+                            <ShoppingBag size={36} className="mx-auto text-gray-300 mb-2" />
+                            <p className="text-xs font-bold text-gray-500">ئەم بەکارهێنەرە هێشتا هیچ داواکارییەکی eSIMی تۆمار نەکردووە.</p>
+                          </div>
+                        ) : (
+                          <div className="border border-gray-200 rounded-2xl overflow-hidden">
+                            <table className="w-full text-xs text-right whitespace-nowrap">
+                              <thead className="bg-[#122E1F] text-[#F5DF97] font-black">
+                                <tr>
+                                  <th className="p-3">کۆدی ڕێفرێنس</th>
+                                  <th className="p-3">پاکێج و وڵات</th>
+                                  <th className="p-3">نرخ (IQD)</th>
+                                  <th className="p-3">دۆخ</th>
+                                  <th className="p-3">بەروار</th>
+                                  <th className="p-3 text-center">پسوولە</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100">
+                                {userOrdersList.map((ord, idx) => (
+                                  <tr key={ord.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                                    <td className="p-3 font-mono font-bold text-gray-900 flex items-center gap-1.5">
+                                      <span>{ord.referenceCode}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCopyRef(ord.referenceCode)}
+                                        className="text-gray-400 hover:text-black cursor-pointer"
+                                        title="کۆپیکردن"
+                                      >
+                                        {copiedRef === ord.referenceCode ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                                      </button>
+                                    </td>
+                                    <td className="p-3 font-bold text-gray-800">
+                                      {ord.planName} ({ord.planCountry}) • {ord.planData}
+                                    </td>
+                                    <td className="p-3 font-mono font-black text-emerald-700">
+                                      {ord.priceIqd.toLocaleString()} IQD
+                                    </td>
+                                    <td className="p-3">
+                                      {ord.status === 'approved' && (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                                          <CheckCircle2 size={11} /> پەسەندکراو
+                                        </span>
+                                      )}
+                                      {ord.status === 'declined' && (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-black">
+                                          <XCircle size={11} /> ڕەتکراوە
+                                        </span>
+                                      )}
+                                      {ord.status === 'pending' && (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">
+                                          <Clock size={11} /> چاوەڕوانکراو
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className="p-3 text-gray-500 font-mono text-[11px]">
+                                      {new Date(ord.createdAt).toLocaleDateString('en-GB')}
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      {ord.receiptUrl ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => setSelectedReceiptUrl(ord.receiptUrl)}
+                                          className="p-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg cursor-pointer inline-flex items-center justify-center"
+                                          title="بینینی وێنەی پسوولە"
+                                        >
+                                          <Eye size={14} />
+                                        </button>
+                                      ) : (
+                                        <span className="text-gray-300">-</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 bg-gray-50 border-t border-gray-200 flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedUserForOrders(null)}
+                  className="px-6 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  داخستن
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit User Modal */}
+      <AnimatePresence>
+        {editingUser && (
+          <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" dir="rtl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-3xl p-6 w-full max-w-lg shadow-2xl border border-[#D4AF37]/30 text-right space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#122E1F] text-[#F5DF97] flex items-center justify-center">
+                    <EditIcon size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-[#0F2218]">دەستکاریکردنی زانیارییەکانی کڕیار</h3>
+                    <p className="text-xs text-gray-400">نوێکردنەوەی ناو، ژمارەی مۆبایل، وشەی نهێنی و تێبینی</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="p-1.5 text-gray-400 hover:text-black rounded-lg cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">ناوی تەواوی کڕیار</label>
+                  <input
+                    type="text"
+                    value={editUserName}
+                    onChange={(e) => setEditUserName(e.target.value)}
+                    placeholder="بۆ نموونە: ئارام عەلی"
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">ژمارەی مۆبایل</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={editUserPhone}
+                    onChange={(e) => setEditUserPhone(e.target.value)}
+                    placeholder="07701234567"
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-mono font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">وشەی نهێنی (Password)</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={editUserPassword}
+                    onChange={(e) => setEditUserPassword(e.target.value)}
+                    placeholder="وشەی نهێنی"
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-mono font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">تێبینی کارگێڕی (Admin Notes - ئارەزوومەندانە)</label>
+                  <textarea
+                    rows={3}
+                    value={editUserNotes}
+                    onChange={(e) => setEditUserNotes(e.target.value)}
+                    placeholder="تێبینی لەسەر ئەم کڕیارە بنووسە..."
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl p-3 text-xs font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 justify-end pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  disabled={isSavingUser}
+                  onClick={() => setEditingUser(null)}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer disabled:opacity-50"
+                >
+                  پاشگەزبوونەوە
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingUser}
+                  onClick={handleSaveEditUser}
+                  className="px-6 py-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl text-xs font-black shadow flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingUser ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>خەریکی پاشەکەوتکردنە...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      <span>پاشەکەوتکردنی گۆڕانکاری</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Add New User Modal */}
+      <AnimatePresence>
+        {showAddUserModal && (
+          <div className="fixed inset-0 z-[170] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" dir="rtl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-3xl p-6 w-full max-w-lg shadow-2xl border border-[#D4AF37]/30 text-right space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#122E1F] text-[#F5DF97] flex items-center justify-center">
+                    <UserPlus size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-[#0F2218]">زیادکردنی بەکارهێنەری نوێ</h3>
+                    <p className="text-xs text-gray-400">تۆمارکردنی هەژماری نوێ بۆ کڕیار لە سیستەمدا</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddUserModal(false)}
+                  className="p-1.5 text-gray-400 hover:text-black rounded-lg cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">ناوی تەواوی کڕیار *</label>
+                  <input
+                    type="text"
+                    value={newUserName}
+                    onChange={(e) => setNewUserName(e.target.value)}
+                    placeholder="بۆ نموونە: کاروان ئەحمەد"
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">ژمارەی مۆبایل *</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={newUserPhone}
+                    onChange={(e) => setNewUserPhone(e.target.value)}
+                    placeholder="07701234567"
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-mono font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">وشەی نهێنی (Default Password)</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={newUserPassword}
+                    onChange={(e) => setNewUserPassword(e.target.value)}
+                    placeholder="123456"
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-mono font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">تێبینی کارگێڕی (Admin Notes - ئارەزوومەندانە)</label>
+                  <textarea
+                    rows={3}
+                    value={newUserNotes}
+                    onChange={(e) => setNewUserNotes(e.target.value)}
+                    placeholder="تێبینی لەسەر ئەم کڕیارە بنووسە..."
+                    className="w-full bg-[#F4F7F5] border border-gray-200 rounded-xl p-3 text-xs font-bold focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 justify-end pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  disabled={isCreatingUser}
+                  onClick={() => setShowAddUserModal(false)}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer disabled:opacity-50"
+                >
+                  پاشگەزبوونەوە
+                </button>
+                <button
+                  type="button"
+                  disabled={isCreatingUser}
+                  onClick={handleCreateNewUser}
+                  className="px-6 py-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl text-xs font-black shadow flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isCreatingUser ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>خەریکی دروستکردنە...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus size={14} />
+                      <span>تۆمارکردنی بەکارهێنەر</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
           </div>
         )}
       </AnimatePresence>

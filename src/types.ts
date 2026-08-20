@@ -119,6 +119,7 @@ export interface CustomerUser {
   fullName: string;
   createdAt: number;
   password?: string;
+  notes?: string;
 }
 
 export interface AppSettings {

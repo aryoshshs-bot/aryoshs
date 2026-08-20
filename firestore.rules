@@ -27,7 +27,8 @@ service cloud.firestore {
     // 3. eSIM Customer Purchase Orders
     match /esim_orders/{orderId} {
       allow read, write: if true;
-      allow delete: if true;
+      // Approved orders are protected and cannot be deleted
+      allow delete: if resource.data.status != 'approved';
     }
 
     // 4. Customer User Accounts (Phone + Password authentication)

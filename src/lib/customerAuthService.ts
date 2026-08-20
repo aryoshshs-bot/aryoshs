@@ -5,9 +5,19 @@
 
 import { CustomerUser } from '../types';
 import { db } from './firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { 
+  collection, 
+  doc, 
+  getDoc, 
+  setDoc, 
+  updateDoc, 
+  onSnapshot, 
+  query, 
+  orderBy 
+} from 'firebase/firestore';
 
 const STORAGE_KEY = 'coach_customer_session_v1';
+const LOCAL_USERS_KEY = 'coach_registered_users';
 
 export function normalizePhoneNumber(phone: string): string {
   const clean = phone.replace(/[^0-9]/g, '');
@@ -200,6 +210,171 @@ class CustomerAuthService {
 
   public subscribeToAuth(callback: (user: CustomerUser | null) => void): () => void {
     return this.subscribe(callback);
+  }
+
+  /**
+   * Realtime subscription for Admin to view and manage all registered customer users
+   */
+  public subscribeToAllUsers(callback: (users: CustomerUser[]) => void): () => void {
+    let unsubscribeFirestore: (() => void) | null = null;
+
+    const mergeWithLocal = (firestoreUsers: CustomerUser[]) => {
+      const localUsers = this.getAllLocalUsers();
+      const userMap = new Map<string, CustomerUser>();
+      firestoreUsers.forEach(u => userMap.set(u.id, u));
+      localUsers.forEach(u => {
+        if (!userMap.has(u.id)) {
+          userMap.set(u.id, u);
+        }
+      });
+      const sorted = Array.from(userMap.values()).sort((a, b) => b.createdAt - a.createdAt);
+      callback(sorted);
+    };
+
+    try {
+      const q = query(collection(db, 'customer_users'), orderBy('createdAt', 'desc'));
+      unsubscribeFirestore = onSnapshot(q, (snapshot) => {
+        const firestoreUsers: CustomerUser[] = [];
+        snapshot.forEach((d) => {
+          firestoreUsers.push(d.data() as CustomerUser);
+        });
+        mergeWithLocal(firestoreUsers);
+      }, (err) => {
+        console.warn('Firestore users subscription fallback to local:', err);
+        mergeWithLocal([]);
+      });
+    } catch (err) {
+      console.warn('Could not setup firestore users listener:', err);
+      mergeWithLocal([]);
+    }
+
+    return () => {
+      if (unsubscribeFirestore) {
+        unsubscribeFirestore();
+      }
+    };
+  }
+
+  /**
+   * Helper to retrieve all locally cached/registered users
+   */
+  public getAllLocalUsers(): CustomerUser[] {
+    try {
+      const raw = localStorage.getItem(LOCAL_USERS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+      if (typeof parsed === 'object') {
+        return Object.values(parsed) as CustomerUser[];
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /**
+   * Update a customer user's profile details (Admin or User)
+   */
+  public async updateCustomerUser(userId: string, data: Partial<CustomerUser>): Promise<{ success: boolean; error?: string }> {
+    try {
+      // 1. Update in Firestore
+      try {
+        const userDocRef = doc(db, 'customer_users', userId);
+        await updateDoc(userDocRef, {
+          ...data,
+          updatedAt: Date.now()
+        });
+      } catch (fsErr) {
+        console.warn('Firestore update customer user failed, updating locally:', fsErr);
+      }
+
+      // 2. Update in Local Storage
+      try {
+        const localUsersStr = localStorage.getItem(LOCAL_USERS_KEY) || '{}';
+        const localUsers = JSON.parse(localUsersStr);
+        // Look up by phone or ID
+        let targetKey = '';
+        for (const [k, v] of Object.entries(localUsers)) {
+          if ((v as CustomerUser).id === userId || (v as CustomerUser).phoneNumber === data.phoneNumber) {
+            targetKey = k;
+            break;
+          }
+        }
+        if (targetKey && localUsers[targetKey]) {
+          localUsers[targetKey] = { ...localUsers[targetKey], ...data };
+          localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(localUsers));
+        }
+
+        // If currently signed in user, update session as well
+        if (this.currentUser && this.currentUser.id === userId) {
+          this.notify({ ...this.currentUser, ...data });
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      console.error('Failed to update customer user:', err);
+      return { success: false, error: err.message || 'نەتوانرا زانیارییەکان نوێ بکرێنەوە.' };
+    }
+  }
+
+  /**
+   * Admin create customer user
+   */
+  public async createCustomerByAdmin(data: {
+    phoneNumber: string;
+    fullName: string;
+    password?: string;
+    notes?: string;
+  }): Promise<{ success: boolean; user?: CustomerUser; error?: string }> {
+    const cleanPhone = normalizePhoneNumber(data.phoneNumber);
+    if (!cleanPhone || cleanPhone.length < 10) {
+      return { success: false, error: 'تکایە ژمارە مۆبایلێکی دروست بنووسە' };
+    }
+    if (!data.fullName.trim()) {
+      return { success: false, error: 'تکایە ناوی بەکارهێنەر بنووسە' };
+    }
+
+    const userId = `user_${cleanPhone}`;
+    const newUser: CustomerUser = {
+      id: userId,
+      phoneNumber: cleanPhone,
+      fullName: data.fullName.trim(),
+      createdAt: Date.now(),
+      password: data.password || '123456',
+      notes: data.notes || ''
+    };
+
+    try {
+      const userDocRef = doc(db, 'customer_users', userId);
+      const existingDoc = await getDoc(userDocRef);
+      if (existingDoc.exists()) {
+        return { success: false, error: 'ئەم ژمارە مۆبایلە پێشتر هەژماری پێ دروستکراوە.' };
+      }
+
+      await setDoc(userDocRef, newUser);
+
+      // Save locally too
+      const localUsersStr = localStorage.getItem(LOCAL_USERS_KEY) || '{}';
+      const localUsers = JSON.parse(localUsersStr);
+      localUsers[cleanPhone] = newUser;
+      localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(localUsers));
+
+      return { success: true, user: newUser };
+    } catch (err: any) {
+      console.warn('Firestore admin create user error, saving locally:', err);
+      const localUsersStr = localStorage.getItem(LOCAL_USERS_KEY) || '{}';
+      const localUsers = JSON.parse(localUsersStr);
+      if (localUsers[cleanPhone]) {
+        return { success: false, error: 'ئەم ژمارە مۆبایلە پێشتر تۆمارکراوە.' };
+      }
+      localUsers[cleanPhone] = newUser;
+      localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(localUsers));
+      return { success: true, user: newUser };
+    }
   }
 }
 

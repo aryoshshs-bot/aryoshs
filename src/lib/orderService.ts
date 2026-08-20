@@ -256,16 +256,38 @@ export const orderService = {
   },
 
   /**
-   * Delete an order (Admin only)
+   * Delete an order (Admin only - ONLY allows deleting pending or declined orders, approved orders CANNOT be deleted)
    */
-  async deleteOrder(orderId: string): Promise<void> {
+  async deleteOrder(orderId: string): Promise<boolean> {
+    // Check if the order is approved - approved orders MUST NEVER be deleted
+    const local = orderService.getLocalOrders();
+    const existing = local.find(o => o.id === orderId);
+    if (existing && existing.status === 'approved') {
+      console.warn(`Order ${orderId} is approved and cannot be deleted.`);
+      return false;
+    }
+
+    try {
+      const docRef = doc(db, COLLECTION_NAME, orderId);
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        const orderData = snap.data() as ESimOrder;
+        if (orderData.status === 'approved') {
+          console.warn(`Firestore order ${orderId} is approved and cannot be deleted.`);
+          return false;
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+
     // 1. Mark as permanently deleted in local tracker
     markOrdersAsDeleted([orderId]);
 
     // 2. Remove from local cache immediately
     try {
-      const local = orderService.getLocalOrders().filter(o => o.id !== orderId);
-      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(local));
+      const remaining = orderService.getLocalOrders().filter(o => o.id !== orderId);
+      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(remaining));
     } catch (e) {
       // ignore
     }
@@ -277,30 +299,47 @@ export const orderService = {
     } catch (err) {
       console.warn('Firestore delete order failed:', err);
     }
+
+    return true;
   },
 
   /**
-   * Batch delete multiple orders (Admin only)
+   * Batch delete multiple orders (Admin only - strictly excludes approved orders)
    */
   async deleteMultipleOrders(orderIds: string[]): Promise<void> {
     if (!orderIds || orderIds.length === 0) return;
-    const idSet = new Set(orderIds);
 
-    // 1. Mark as permanently deleted
-    markOrdersAsDeleted(orderIds);
+    // Filter out approved orders from the deletion batch
+    const local = orderService.getLocalOrders();
+    const approvedIds = new Set(local.filter(o => o.status === 'approved').map(o => o.id));
+    const safeToDeleteIds = orderIds.filter(id => !approvedIds.has(id));
+
+    if (safeToDeleteIds.length === 0) {
+      console.warn('All selected orders are approved and protected from deletion.');
+      return;
+    }
+
+    const idSet = new Set(safeToDeleteIds);
+
+    // 1. Mark safe orders as permanently deleted
+    markOrdersAsDeleted(safeToDeleteIds);
 
     // 2. Clean from local cache
     try {
-      const local = orderService.getLocalOrders().filter(o => !idSet.has(o.id));
-      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(local));
+      const updatedLocal = orderService.getLocalOrders().filter(o => !idSet.has(o.id));
+      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(updatedLocal));
     } catch (e) {
       // ignore
     }
 
     // 3. Delete from Firestore in parallel
-    const deletePromises = orderIds.map(async (id) => {
+    const deletePromises = safeToDeleteIds.map(async (id) => {
       try {
         const docRef = doc(db, COLLECTION_NAME, id);
+        const snap = await getDoc(docRef);
+        if (snap.exists() && (snap.data() as ESimOrder).status === 'approved') {
+          return; // Skip approved orders in firestore
+        }
         await deleteDoc(docRef);
       } catch (err) {
         console.warn(`Firestore delete failed for order ${id}:`, err);
