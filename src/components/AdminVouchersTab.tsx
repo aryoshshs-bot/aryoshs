@@ -13,6 +13,7 @@ import {
   Copy, 
   Check, 
   AlertCircle, 
+  AlertTriangle,
   CheckCircle2, 
   Clock, 
   TrendingUp, 
@@ -66,7 +67,18 @@ export default function AdminVouchersTab() {
 
   // Delete Modal State
   const [deletingVoucher, setDeletingVoucher] = useState<ESimVoucher | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isSubmittingDelete, setIsSubmittingDelete] = useState(false);
+
+  // Toast Feedback State
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const showToast = (text: string, type: 'success' | 'error' = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 4000);
+  };
 
   // Quick Adjustment Inline State
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
@@ -136,12 +148,16 @@ export default function AdminVouchersTab() {
   // Handle Quick Status Toggle
   const handleToggleActive = async (voucher: ESimVoucher) => {
     try {
+      const nextActive = !voucher.isActive;
+      setVouchers(prev => prev.map(v => v.id === voucher.id ? { ...v, isActive: nextActive } : v));
       await voucherService.updateVoucher(voucher.id, {
-        isActive: !voucher.isActive
+        isActive: nextActive
       });
+      showToast(nextActive ? `کۆپۆنی ${voucher.code} چالاککرا` : `کۆپۆنی ${voucher.code} ناچالاککرا`);
     } catch (err) {
       console.error('Failed to toggle status:', err);
-      alert('نەتوانرا دۆخی کۆپۆن بگۆڕدرێت');
+      showToast('نەتوانرا دۆخی کۆپۆن بگۆڕدرێت', 'error');
+      loadVouchers();
     }
   };
 
@@ -151,12 +167,16 @@ export default function AdminVouchersTab() {
     if (nextVal === voucher.discountPercentage) return;
 
     setAdjustingId(voucher.id);
+    setVouchers(prev => prev.map(v => v.id === voucher.id ? { ...v, discountPercentage: nextVal } : v));
     try {
       await voucherService.updateVoucher(voucher.id, {
         discountPercentage: nextVal
       });
+      showToast(`داشکاندنی کۆپۆنی ${voucher.code} کرا بە %${nextVal}`);
     } catch (err) {
       console.error('Failed to adjust percentage:', err);
+      showToast('نەتوانرا ڕێژەی داشکاندن بگۆڕدرێت', 'error');
+      loadVouchers();
     } finally {
       setAdjustingId(null);
     }
@@ -190,7 +210,8 @@ export default function AdminVouchersTab() {
         isActive: newIsActive
       });
 
-      if (res.success) {
+      if (res.success && res.voucher) {
+        setVouchers(prev => [res.voucher!, ...prev.filter(v => v.id !== res.voucher!.id)]);
         setShowCreateModal(false);
         setNewCode('');
         setNewPercentage(15);
@@ -198,6 +219,7 @@ export default function AdminVouchersTab() {
         setNewMaxUses('');
         setNewExpiresAt('');
         setNewIsActive(true);
+        showToast(`کۆپۆنی ${cleanCode} بە سەرکەوتوویی دروستکرا`);
         loadVouchers();
       } else {
         setCreateError(res.error || 'نەتوانرا کۆپۆن دروست بکرێت');
@@ -243,7 +265,16 @@ export default function AdminVouchersTab() {
       });
 
       if (res.success) {
+        setVouchers(prev => prev.map(v => v.id === editingVoucher.id ? {
+          ...v,
+          discountPercentage: Number(editPercentage),
+          description: editDescription.trim() || '',
+          maxUses: editMaxUses ? Number(editMaxUses) : undefined,
+          expiresAt: editExpiresAt || null,
+          isActive: editIsActive
+        } : v));
         setEditingVoucher(null);
+        showToast(`گۆڕانکارییەکانی کۆپۆنی ${editingVoucher.code} پاشەکەوت کران`);
         loadVouchers();
       } else {
         setEditError(res.error || 'نەتوانرا دەستکارییەکە پاشەکەوت بکرێت');
@@ -258,24 +289,57 @@ export default function AdminVouchersTab() {
   // Delete Voucher Handler
   const handleDeleteVoucher = async () => {
     if (!deletingVoucher) return;
+    const targetId = deletingVoucher.id;
+    const targetCode = deletingVoucher.code;
+
     setIsSubmittingDelete(true);
+    setDeleteError(null);
+
     try {
-      const res = await voucherService.deleteVoucher(deletingVoucher.id);
+      // Optimistic delete in UI state
+      setVouchers(prev => prev.filter(v => v.id !== targetId));
+
+      const res = await voucherService.deleteVoucher(targetId);
       if (res.success) {
         setDeletingVoucher(null);
+        showToast(`کۆپۆنی ${targetCode} بە سەرکەوتوویی سڕدرایەوە`);
         loadVouchers();
       } else {
-        alert(res.error || 'نەتوانرا کۆپۆن بسڕدرێتەوە');
+        setDeleteError(res.error || 'نەتوانرا کۆپۆن بسڕدرێتەوە');
+        loadVouchers();
       }
     } catch (err: any) {
-      alert(err.message || 'هەڵەیەک ڕوویدا');
+      setDeleteError(err.message || 'هەڵەیەک ڕوویدا لە کاتی سڕینەوە');
+      loadVouchers();
     } finally {
       setIsSubmittingDelete(false);
     }
   };
 
   return (
-    <div className="space-y-6 text-right" dir="rtl">
+    <div className="space-y-6 text-right relative" dir="rtl">
+      {/* Toast Feedback Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.95 }}
+            className={`fixed top-6 left-1/2 -translate-x-1/2 z-[200] px-6 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold border ${
+              toast.type === 'success'
+                ? 'bg-emerald-950 text-emerald-100 border-emerald-500/50 shadow-emerald-950/50'
+                : 'bg-rose-950 text-rose-100 border-rose-500/50 shadow-rose-950/50'
+            }`}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 size={20} className="text-emerald-400 shrink-0" />
+            ) : (
+              <AlertTriangle size={20} className="text-rose-400 shrink-0" />
+            )}
+            <span>{toast.text}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Top Header Card */}
       <div className="bg-gradient-to-l from-[#122E1F] via-[#163a27] to-[#0F2218] rounded-3xl p-6 md:p-8 text-white border border-[#D4AF37]/30 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent" />
@@ -942,23 +1006,44 @@ export default function AdminVouchersTab() {
               <div className="text-center">
                 <h3 className="text-base font-black text-gray-900">سڕینەوەی کۆپۆنی داشکاندن</h3>
                 <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                  ئایا دڵنیایت دەتەوێت کۆپۆنی <strong className="text-rose-700 font-mono">{deletingVoucher.code}</strong> بسڕیتەوە؟ کڕیاران چیتر ناتوانن ئەم کۆدە بەکاربهێنن.
+                  ئایا دڵنیایت دەتەوێت کۆپۆنی <strong className="text-rose-700 font-mono text-sm px-1.5 py-0.5 bg-rose-50 rounded border border-rose-200">{deletingVoucher.code}</strong> بسڕیتەوە؟ کڕیاران چیتر ناتوانن ئەم کۆدە بەکاربهێنن.
                 </p>
               </div>
+
+              {deleteError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
+                  <AlertTriangle size={16} className="shrink-0" />
+                  <span>{deleteError}</span>
+                </div>
+              )}
 
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   disabled={isSubmittingDelete}
                   onClick={handleDeleteVoucher}
-                  className="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-xl font-bold text-xs cursor-pointer shadow-lg active:scale-98 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-xl font-bold text-xs cursor-pointer shadow-lg active:scale-98 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  {isSubmittingDelete ? <Loader2 size={16} className="animate-spin" /> : 'بەڵێ، بسڕەوە'}
+                  {isSubmittingDelete ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      <span>دەسڕدرێتەوە...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} />
+                      <span>بەڵێ، بسڕەوە</span>
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDeletingVoucher(null)}
-                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold text-xs cursor-pointer"
+                  disabled={isSubmittingDelete}
+                  onClick={() => {
+                    setDeletingVoucher(null);
+                    setDeleteError(null);
+                  }}
+                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold text-xs cursor-pointer disabled:opacity-50"
                 >
                   پاشگەزبوونەوە
                 </button>

@@ -17,9 +17,10 @@ import {
 } from 'firebase/firestore';
 
 const COLLECTION_NAME = 'esim_vouchers';
-const LOCAL_VOUCHERS_KEY = 'coach_esim_vouchers_cache_v1';
+const LOCAL_VOUCHERS_KEY = 'coach_esim_vouchers_cache_v2';
+const INITIALIZED_FLAG_KEY = 'coach_vouchers_has_initialized_v2';
 
-// Pre-seeded initial default vouchers if collection is empty
+// Pre-seeded initial default vouchers (seeded ONLY once upon first launch)
 const DEFAULT_VOUCHERS: ESimVoucher[] = [
   {
     id: 'vouch_coach10',
@@ -52,8 +53,12 @@ export const voucherService = {
   getLocalVouchers(): ESimVoucher[] {
     try {
       const raw = localStorage.getItem(LOCAL_VOUCHERS_KEY);
-      if (raw) {
+      if (raw !== null) {
         return JSON.parse(raw);
+      }
+      const initialized = localStorage.getItem(INITIALIZED_FLAG_KEY);
+      if (initialized) {
+        return [];
       }
     } catch (e) {
       console.warn('Failed to parse local vouchers cache:', e);
@@ -67,6 +72,7 @@ export const voucherService = {
   setLocalVouchers(vouchers: ESimVoucher[]) {
     try {
       localStorage.setItem(LOCAL_VOUCHERS_KEY, JSON.stringify(vouchers));
+      localStorage.setItem(INITIALIZED_FLAG_KEY, 'true');
     } catch (e) {
       console.warn('Failed to save vouchers locally:', e);
     }
@@ -81,20 +87,22 @@ export const voucherService = {
       const unsubscribe = onSnapshot(
         vouchersCol,
         (snapshot) => {
-          if (!snapshot.empty) {
-            const list: ESimVoucher[] = [];
-            snapshot.forEach((d) => {
-              list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
-            });
-            // Sort by creation date descending
-            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          const list: ESimVoucher[] = [];
+          snapshot.forEach((d) => {
+            list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
+          });
+          // Sort by creation date descending
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+          const hasInitialized = localStorage.getItem(INITIALIZED_FLAG_KEY);
+
+          if (list.length > 0) {
             voucherService.setLocalVouchers(list);
             callback(list);
-          } else {
-            // Seed defaults if empty
-            const local = voucherService.getLocalVouchers();
-            callback(local);
-            // Optionally seed defaults into Firestore in background
+          } else if (!hasInitialized) {
+            // First time ever initialization only
+            voucherService.setLocalVouchers(DEFAULT_VOUCHERS);
+            callback(DEFAULT_VOUCHERS);
             DEFAULT_VOUCHERS.forEach(async (v) => {
               try {
                 await setDoc(doc(db, COLLECTION_NAME, v.id), v);
@@ -102,10 +110,14 @@ export const voucherService = {
                 // ignore
               }
             });
+          } else {
+            // Truly empty collection after deletion
+            voucherService.setLocalVouchers([]);
+            callback([]);
           }
         },
         (error) => {
-          console.warn('Firestore vouchers subscription error:', error);
+          console.warn('Firestore vouchers subscription error, using local:', error);
           callback(voucherService.getLocalVouchers());
         }
       );
@@ -123,14 +135,28 @@ export const voucherService = {
   async getAllVouchers(): Promise<ESimVoucher[]> {
     try {
       const snapshot = await getDocs(collection(db, COLLECTION_NAME));
-      if (!snapshot.empty) {
-        const list: ESimVoucher[] = [];
-        snapshot.forEach((d) => {
-          list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
-        });
+      const list: ESimVoucher[] = [];
+      snapshot.forEach((d) => {
+        list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
+      });
+
+      const hasInitialized = localStorage.getItem(INITIALIZED_FLAG_KEY);
+
+      if (list.length > 0) {
         list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         voucherService.setLocalVouchers(list);
         return list;
+      } else if (!hasInitialized) {
+        voucherService.setLocalVouchers(DEFAULT_VOUCHERS);
+        DEFAULT_VOUCHERS.forEach(async (v) => {
+          try {
+            await setDoc(doc(db, COLLECTION_NAME, v.id), v);
+          } catch (err) {}
+        });
+        return DEFAULT_VOUCHERS;
+      } else {
+        voucherService.setLocalVouchers([]);
+        return [];
       }
     } catch (err) {
       console.warn('Error fetching vouchers from Firestore:', err);
