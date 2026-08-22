@@ -101,6 +101,23 @@
         "password": { "type": "string" }
       },
       "required": ["id", "phoneNumber", "fullName", "createdAt"]
+    },
+    "ESimVoucher": {
+      "title": "eSIM Voucher",
+      "description": "Discount voucher codes for eSIM purchases.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "discountPercentage": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "maxUses": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "expiresAt": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "description": { "type": "string" }
+      },
+      "required": ["id", "code", "discountPercentage", "isActive", "createdAt"]
     }
   },
   "firestore": {
@@ -119,6 +136,10 @@
     "/customer_users/{userId}": {
       "schema": "CustomerUser",
       "description": "Customer accounts registered via phone number."
+    },
+    "/esim_vouchers/{voucherId}": {
+      "schema": "ESimVoucher",
+      "description": "Discount voucher codes for eSIM packages."
     }
   }
 }

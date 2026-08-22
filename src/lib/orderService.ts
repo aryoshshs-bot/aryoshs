@@ -5,6 +5,7 @@
 
 import { ESimOrder } from '../types';
 import { db } from './firebase';
+import { voucherService } from './voucherService';
 import { 
   collection, 
   doc, 
@@ -63,6 +64,11 @@ export const orderService = {
     priceIqd: number;
     priceUsd: number;
     receiptUrl: string;
+    originalPriceIqd?: number;
+    originalPriceUsd?: number;
+    voucherCode?: string;
+    discountPercentage?: number;
+    discountIqd?: number;
   }): Promise<{ success: boolean; order?: ESimOrder; error?: string }> {
     try {
       const orderId = `ord_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -81,6 +87,11 @@ export const orderService = {
         planDays: params.planDays,
         priceIqd: params.priceIqd,
         priceUsd: params.priceUsd,
+        originalPriceIqd: params.originalPriceIqd,
+        originalPriceUsd: params.originalPriceUsd,
+        voucherCode: params.voucherCode,
+        discountPercentage: params.discountPercentage,
+        discountIqd: params.discountIqd,
         receiptUrl: params.receiptUrl,
         status: 'pending',
         createdAt: Date.now(),
@@ -91,6 +102,13 @@ export const orderService = {
         await setDoc(doc(db, COLLECTION_NAME, orderId), newOrder);
       } catch (fsErr) {
         console.warn('Firestore write failed, saving locally:', fsErr);
+      }
+
+      // If voucher was used, increment usage counter in background
+      if (params.voucherCode) {
+        voucherService.incrementUsage(params.voucherCode).catch(err => {
+          console.warn('Could not increment voucher usage:', err);
+        });
       }
 
       // Save in local storage cache

@@ -42,6 +42,14 @@ service cloud.firestore {
       allow update: if true;
       allow delete: if false;
     }
+
+    // 5. eSIM Promo / Voucher Codes
+    match /esim_vouchers/{voucherId} {
+      // Readable by customers during checkout validation
+      allow read: if true;
+      // Manageable by admin portal (create, update percentage, toggle, delete)
+      allow write: if true;
+    }
   }
 }
 

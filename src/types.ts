@@ -104,6 +104,11 @@ export interface ESimOrder {
   planDays: number;
   priceIqd: number;
   priceUsd: number;
+  originalPriceIqd?: number;
+  originalPriceUsd?: number;
+  voucherCode?: string;
+  discountPercentage?: number;
+  discountIqd?: number;
   receiptUrl: string; // Base64 or image URL
   status: 'pending' | 'approved' | 'declined';
   createdAt: number;
@@ -111,6 +116,19 @@ export interface ESimOrder {
   declineReason?: string;
   adminNotes?: string;
   esimCode?: string;
+}
+
+export interface ESimVoucher {
+  id: string;
+  code: string; // e.g. "COACH10", "SUMMER20"
+  discountPercentage: number; // e.g. 10 for 10%, 25 for 25%
+  isActive: boolean;
+  maxUses?: number; // optional limit on total uses
+  usedCount: number;
+  expiresAt?: number | null; // optional expiration timestamp
+  createdAt: number;
+  description?: string; // e.g. "Summer Promo 2026"
+  minOrderAmountIqd?: number;
 }
 
 export interface CustomerUser {

@@ -51,13 +51,15 @@ import {
   UserCheck,
   UserPlus,
   PhoneCall,
-  MessageCircle
+  MessageCircle,
+  Ticket
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings, Panel, ESimOrder, CustomerUser } from '../types';
 import { packageService } from '../lib/packageService';
 import { orderService } from '../lib/orderService';
 import { customerAuthService, normalizePhoneNumber, formatPhoneForDisplay } from '../lib/customerAuthService';
+import AdminVouchersTab from './AdminVouchersTab';
 
 interface AdminPortalProps {
   onLogout: () => void;
@@ -70,7 +72,7 @@ interface AdminPortalProps {
 }
 
 export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView, settings, onUpdateSettings }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'fib_settings' | 'panels'>('packages');
+  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'vouchers' | 'fib_settings' | 'panels'>('packages');
   const [isUploading, setIsUploading] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
@@ -905,6 +907,24 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 )}
               </li>
 
+              {/* Vouchers & Discounts Tab */}
+              <li 
+                onClick={() => setActiveTab('vouchers')}
+                className={`px-3 py-3 md:px-5 md:py-3.5 rounded-xl cursor-pointer flex items-center justify-between gap-4 text-sm font-bold uppercase tracking-wide transition-all relative ${
+                  activeTab === 'vouchers'
+                    ? 'bg-[#1B402B] border border-[#D4AF37]/40 text-[#F5DF97] shadow-sm'
+                    : 'text-emerald-100/80 hover:bg-[#1B402B]/60 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center justify-center md:justify-start gap-4">
+                  <Ticket size={20} className="md:w-5 md:h-5 text-[#D4AF37]" />
+                  <span className="hidden md:block">کۆپۆن و داشکاندن</span>
+                </div>
+                <span className="bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#F5DF97] text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0 hidden md:inline-block">
+                  %
+                </span>
+              </li>
+
               {/* FIB Settings & QR Tab */}
               <li 
                 onClick={() => setActiveTab('fib_settings')}
@@ -1693,6 +1713,11 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                   )}
                 </div>
               </div>
+            )}
+
+            {/* VIEW: VOUCHERS & PROMOS MANAGEMENT */}
+            {activeTab === 'vouchers' && (
+              <AdminVouchersTab />
             )}
 
             {/* VIEW 2: FIB PAYMENT & QR SETTINGS */}

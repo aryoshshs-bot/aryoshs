@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, 
@@ -14,18 +14,18 @@ import {
   Loader2, 
   Copy, 
   Check, 
-  Download, 
-  ExternalLink, 
   ShieldCheck, 
-  Smartphone, 
   ArrowRight,
   Sparkles,
   User,
   Phone,
-  FileCheck
+  FileCheck,
+  Tag,
+  Ticket
 } from 'lucide-react';
-import { ESimPlan, AppSettings, CustomerUser, ESimOrder } from '../types';
+import { ESimPlan, AppSettings, CustomerUser, ESimOrder, ESimVoucher } from '../types';
 import { orderService } from '../lib/orderService';
+import { voucherService } from '../lib/voucherService';
 import { COUNTRY_NAMES_KU } from '../lib/esimService';
 
 interface FIBPaymentModalProps {
@@ -56,7 +56,32 @@ export default function FIBPaymentModal({
   const [createdOrder, setCreatedOrder] = useState<ESimOrder | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
+  // Voucher State
+  const [voucherInput, setVoucherInput] = useState('');
+  const [isValidatingVoucher, setIsValidatingVoucher] = useState(false);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [appliedVoucher, setAppliedVoucher] = useState<ESimVoucher | null>(null);
+  const [discountPercentage, setDiscountPercentage] = useState<number>(0);
+  const [discountIqd, setDiscountIqd] = useState<number>(0);
+  const [discountUsd, setDiscountUsd] = useState<number>(0);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Reset states when plan or modal changes
+  useEffect(() => {
+    if (isOpen) {
+      setStep('pay');
+      setReceiptImage(null);
+      setError(null);
+      setCreatedOrder(null);
+      setVoucherInput('');
+      setVoucherError(null);
+      setAppliedVoucher(null);
+      setDiscountPercentage(0);
+      setDiscountIqd(0);
+      setDiscountUsd(0);
+    }
+  }, [isOpen, plan?.id]);
 
   if (!isOpen || !plan) return null;
 
@@ -64,6 +89,57 @@ export default function FIBPaymentModal({
   const fibAccountNumber = settings?.fibSettings?.accountNumber || '';
   const qrCodeUrl = settings?.fibSettings?.qrCodeUrl || '';
   const countryNameKu = COUNTRY_NAMES_KU[plan.country] || plan.country;
+
+  // Calculated final prices
+  const finalPriceIqd = Math.max(0, plan.priceIqd - discountIqd);
+  const finalPriceUsd = Number(Math.max(0, plan.priceUsd - discountUsd).toFixed(2));
+
+  // Handle Voucher Application
+  const handleApplyVoucher = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!voucherInput.trim()) {
+      setVoucherError('تکایە کۆدی داشکاندن بنووسە');
+      return;
+    }
+
+    setIsValidatingVoucher(true);
+    setVoucherError(null);
+
+    try {
+      const res = await voucherService.validateVoucher(
+        voucherInput,
+        plan.priceIqd,
+        plan.priceUsd
+      );
+
+      if (res.isValid && res.voucher) {
+        setAppliedVoucher(res.voucher);
+        setDiscountPercentage(res.discountPercentage || 0);
+        setDiscountIqd(res.discountIqd || 0);
+        setDiscountUsd(res.discountUsd || 0);
+        setVoucherError(null);
+      } else {
+        setVoucherError(res.message || 'ئەم کۆدە نادروستە یان بەسەرچووە.');
+        setAppliedVoucher(null);
+        setDiscountPercentage(0);
+        setDiscountIqd(0);
+        setDiscountUsd(0);
+      }
+    } catch (err: any) {
+      setVoucherError(err.message || 'هەڵەیەک ڕوویدا لە پشکنینی کۆد.');
+    } finally {
+      setIsValidatingVoucher(false);
+    }
+  };
+
+  const handleRemoveVoucher = () => {
+    setAppliedVoucher(null);
+    setDiscountPercentage(0);
+    setDiscountIqd(0);
+    setDiscountUsd(0);
+    setVoucherInput('');
+    setVoucherError(null);
+  };
 
   // Handle Image Upload & Compression
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -132,8 +208,13 @@ export default function FIBPaymentModal({
         planCountry: countryNameKu,
         planData: `${plan.data} ${plan.dataUnit}`,
         planDays: plan.days,
-        priceIqd: plan.priceIqd,
-        priceUsd: plan.priceUsd,
+        priceIqd: finalPriceIqd,
+        priceUsd: finalPriceUsd,
+        originalPriceIqd: plan.priceIqd,
+        originalPriceUsd: plan.priceUsd,
+        voucherCode: appliedVoucher ? appliedVoucher.code : undefined,
+        discountPercentage: discountPercentage > 0 ? discountPercentage : undefined,
+        discountIqd: discountIqd > 0 ? discountIqd : undefined,
         receiptUrl: receiptImage,
       });
 
@@ -194,32 +275,144 @@ export default function FIBPaymentModal({
               </div>
             </div>
 
-            {/* Plan Info Card */}
-            <div className="bg-[#0d2217] rounded-2xl p-4 border border-[#D4AF37]/30 mb-5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <img
-                  src={plan.image}
-                  alt={plan.country}
-                  className="w-11 h-8 rounded object-cover shadow border border-white/20"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = 'none';
-                  }}
-                />
-                <div>
-                  <div className="font-extrabold text-sm text-white">{plan.displayName}</div>
-                  <div className="text-xs text-emerald-100/70 font-mono mt-0.5">
-                    {plan.data} {plan.dataUnit} • {plan.days} ڕۆژ
+            {/* Plan Info & Price Breakdown Card */}
+            <div className="bg-[#0d2217] rounded-2xl p-4 border border-[#D4AF37]/30 mb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={plan.image}
+                    alt={plan.country}
+                    className="w-11 h-8 rounded object-cover shadow border border-white/20"
+                    onError={(e) => {
+                      (e.target as HTMLElement).style.display = 'none';
+                    }}
+                  />
+                  <div>
+                    <div className="font-extrabold text-sm text-white">{plan.displayName}</div>
+                    <div className="text-xs text-emerald-100/70 font-mono mt-0.5">
+                      {plan.data} {plan.dataUnit} • {plan.days} ڕۆژ
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="text-left" dir="ltr">
-                <div className="text-base md:text-lg font-black text-[#F5DF97]">
-                  {plan.priceIqd.toLocaleString()} IQD
+
+                <div className="text-left" dir="ltr">
+                  {appliedVoucher ? (
+                    <div>
+                      <div className="text-xs text-gray-400 line-through font-mono">
+                        {plan.priceIqd.toLocaleString()} IQD
+                      </div>
+                      <div className="text-base md:text-lg font-black text-emerald-400">
+                        {finalPriceIqd.toLocaleString()} IQD
+                      </div>
+                      <div className="text-[10px] font-bold text-emerald-300/80 font-mono">
+                        ${finalPriceUsd} (${plan.priceUsd})
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="text-base md:text-lg font-black text-[#F5DF97]">
+                        {plan.priceIqd.toLocaleString()} IQD
+                      </div>
+                      <div className="text-[11px] font-bold text-emerald-100/60 font-mono">
+                        ${plan.priceUsd}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="text-[11px] font-bold text-emerald-100/60 font-mono">
-                  ${plan.priceUsd}
-                </div>
               </div>
+
+              {/* Applied Discount Highlight */}
+              {appliedVoucher && (
+                <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 text-emerald-300 font-bold">
+                    <Ticket size={14} className="text-emerald-400" />
+                    <span>داشکاندنی {discountPercentage}٪ کارایە ({appliedVoucher.code})</span>
+                  </div>
+                  <span className="font-mono font-black text-emerald-400">
+                    -{discountIqd.toLocaleString()} IQD
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Voucher / Promo Code Box */}
+            <div className="bg-[#0e271a] rounded-2xl p-3.5 border border-[#D4AF37]/25 mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-1.5 text-xs font-black text-[#F5DF97]">
+                  <Tag size={14} className="text-[#D4AF37]" />
+                  <span>کۆدی داشکاندن (Voucher Code)</span>
+                </div>
+                {appliedVoucher && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveVoucher}
+                    className="text-[11px] text-rose-400 hover:text-rose-300 underline font-bold cursor-pointer"
+                  >
+                    سڕینەوەی کۆد
+                  </button>
+                )}
+              </div>
+
+              {!appliedVoucher ? (
+                <form onSubmit={handleApplyVoucher} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Ticket size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <input
+                        type="text"
+                        value={voucherInput}
+                        onChange={(e) => {
+                          setVoucherInput(e.target.value.toUpperCase());
+                          setVoucherError(null);
+                        }}
+                        placeholder="کۆدی داشکاندن (بۆ نموونە COACH10)"
+                        className="w-full bg-[#071710] border border-[#D4AF37]/30 rounded-xl px-3 py-2 pl-9 text-xs font-mono font-bold text-[#F5DF97] placeholder-gray-500 focus:outline-none focus:border-[#D4AF37]"
+                        dir="ltr"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isValidatingVoucher || !voucherInput.trim()}
+                      className="bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] px-4 py-2 rounded-xl font-black text-xs transition-transform active:scale-95 cursor-pointer disabled:opacity-50 flex items-center gap-1 shrink-0"
+                    >
+                      {isValidatingVoucher ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <>
+                          <Check size={13} />
+                          <span>بەکارهێنان</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {voucherError && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="text-[11px] text-rose-300 font-bold flex items-center gap-1"
+                    >
+                      <AlertCircle size={12} className="shrink-0" />
+                      <span>{voucherError}</span>
+                    </motion.p>
+                  )}
+                </form>
+              ) : (
+                <div className="bg-emerald-900/30 border border-emerald-500/40 rounded-xl p-2.5 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-mono font-black text-xs">
+                      %{discountPercentage}
+                    </span>
+                    <div>
+                      <div className="font-mono font-bold text-white tracking-wider">{appliedVoucher.code}</div>
+                      <div className="text-[10px] text-emerald-200/80">داشکاندنی {discountPercentage}٪ جێبەجێکرا</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-emerald-400">-{discountIqd.toLocaleString()} IQD</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* FIB Payment QR & Details Box */}
@@ -254,7 +447,9 @@ export default function FIBPaymentModal({
                       <QrCode size={64} className="text-[#122E1F] mb-2" />
                       <span className="font-extrabold text-xs text-[#122E1F]">کۆدی QRـی FIB</span>
                       <span className="text-[10px] font-mono text-emerald-800 mt-1">Recipient: Coach Travel</span>
-                      <span className="text-[9px] text-emerald-700/80 mt-1 font-bold">بڕ: {plan.priceIqd.toLocaleString()} IQD</span>
+                      <span className="text-[10px] text-emerald-700 font-bold mt-1">
+                        بڕ: {finalPriceIqd.toLocaleString()} IQD
+                      </span>
                     </div>
                   )}
                 </div>
@@ -262,7 +457,7 @@ export default function FIBPaymentModal({
 
               {/* Instructions */}
               <p className="text-xs text-emerald-100/90 leading-relaxed max-w-sm mx-auto mt-2">
-                ئەپی <strong>FIB</strong> بکەرەوە و کۆدی سەرەوە سکان بکە یان بڕی <strong>{plan.priceIqd.toLocaleString()} دینار</strong> بنێرە بۆ <strong>{recipientName}</strong>.
+                ئەپی <strong>FIB</strong> بکەرەوە و کۆدی سەرەوە سکان بکە یان بڕی <strong className="text-[#F5DF97] font-mono">{finalPriceIqd.toLocaleString()} دینار</strong> بنێرە بۆ <strong>{recipientName}</strong>.
               </p>
             </div>
 
@@ -287,7 +482,7 @@ export default function FIBPaymentModal({
                 onClick={() => setStep('upload')}
                 className="w-full bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] py-4 rounded-xl font-black text-sm uppercase tracking-wide shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>پارەم داوە • بارکردنی وێنەی پسوولە</span>
+                <span>پارەم داوە ({finalPriceIqd.toLocaleString()} IQD) • بارکردنی پسوولە</span>
                 <ArrowRight size={18} className="rotate-180" />
               </button>
             )}
@@ -399,10 +594,24 @@ export default function FIBPaymentModal({
               </div>
             )}
 
-            {/* Total Price Reminder */}
-            <div className="bg-[#0d2217] p-3 rounded-xl border border-[#D4AF37]/20 flex items-center justify-between mb-5 text-xs">
-              <span className="text-emerald-100/80">بڕی دراو بە دیناری عێراقی:</span>
-              <span className="font-black text-sm text-[#F5DF97]">{plan.priceIqd.toLocaleString()} IQD</span>
+            {/* Total Price & Voucher Breakdown Reminder */}
+            <div className="bg-[#0d2217] p-3.5 rounded-xl border border-[#D4AF37]/20 space-y-1.5 mb-5 text-xs">
+              <div className="flex items-center justify-between text-emerald-100/80">
+                <span>نرخی سەرەکی:</span>
+                <span className="font-mono">{plan.priceIqd.toLocaleString()} IQD</span>
+              </div>
+
+              {appliedVoucher && (
+                <div className="flex items-center justify-between text-emerald-400 font-bold">
+                  <span>داشکاندنی کۆپۆن ({appliedVoucher.code} • {discountPercentage}%):</span>
+                  <span className="font-mono">-{discountIqd.toLocaleString()} IQD</span>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-white/10 flex items-center justify-between font-black">
+                <span className="text-white">کۆی گشتی بڕی دراو:</span>
+                <span className="text-sm text-[#F5DF97] font-mono">{finalPriceIqd.toLocaleString()} IQD (${finalPriceUsd})</span>
+              </div>
             </div>
 
             {/* Submit Button */}
@@ -438,9 +647,17 @@ export default function FIBPaymentModal({
             <h3 className="text-xl md:text-2xl font-black text-[#F5DF97] mb-1">
               داواکارییەکەت بە سەرکەوتوویی تۆمارکرا!
             </h3>
-            <p className="text-xs text-emerald-100/70 mb-5 leading-relaxed max-w-sm mx-auto">
+            <p className="text-xs text-emerald-100/70 mb-4 leading-relaxed max-w-sm mx-auto">
               پسوولەکەت وەرگیراوە. دوای پشکنین و پەسەندکردن لەلایەن بەڕێوەبەرەوە، سیمکارتەکەت کارا دەکرێت.
             </p>
+
+            {/* Applied Voucher Badge on Success */}
+            {createdOrder.voucherCode && (
+              <div className="mb-4 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-900/60 border border-emerald-400/50 text-emerald-300 text-xs font-bold">
+                <Ticket size={14} />
+                <span>کۆدی {createdOrder.voucherCode} بەکارهێنرا ({createdOrder.discountPercentage}% داشکاندن)</span>
+              </div>
+            )}
 
             {/* Reference Code Card */}
             <div className="bg-[#0d2217] rounded-2xl p-5 border-2 border-[#D4AF37] mb-5 shadow-xl">
