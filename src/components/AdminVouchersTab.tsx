@@ -57,6 +57,7 @@ export default function AdminVouchersTab() {
 
   // Edit Modal State
   const [editingVoucher, setEditingVoucher] = useState<ESimVoucher | null>(null);
+  const [editCode, setEditCode] = useState<string>('');
   const [editPercentage, setEditPercentage] = useState<number>(15);
   const [editDescription, setEditDescription] = useState('');
   const [editMaxUses, setEditMaxUses] = useState<string>('');
@@ -234,6 +235,7 @@ export default function AdminVouchersTab() {
   // Open Edit Modal
   const handleOpenEdit = (voucher: ESimVoucher) => {
     setEditingVoucher(voucher);
+    setEditCode(voucher.code);
     setEditPercentage(voucher.discountPercentage || 15);
     setEditDescription(voucher.description || '');
     setEditMaxUses(voucher.maxUses ? String(voucher.maxUses) : '');
@@ -247,6 +249,12 @@ export default function AdminVouchersTab() {
     e.preventDefault();
     if (!editingVoucher) return;
 
+    const cleanCode = editCode.trim().toUpperCase().replace(/\s+/g, '');
+    if (!cleanCode) {
+      setEditError('تکایە کۆدی داشکاندن بنووسە');
+      return;
+    }
+
     if (editPercentage < 1 || editPercentage > 100) {
       setEditError('ڕێژەی داشکاندن دەبێت لە نێوان 1٪ بۆ 100٪ بێت');
       return;
@@ -257,6 +265,7 @@ export default function AdminVouchersTab() {
 
     try {
       const res = await voucherService.updateVoucher(editingVoucher.id, {
+        code: cleanCode,
         discountPercentage: Number(editPercentage),
         description: editDescription.trim() || undefined,
         maxUses: editMaxUses ? Number(editMaxUses) : undefined,
@@ -267,6 +276,7 @@ export default function AdminVouchersTab() {
       if (res.success) {
         setVouchers(prev => prev.map(v => v.id === editingVoucher.id ? {
           ...v,
+          code: cleanCode,
           discountPercentage: Number(editPercentage),
           description: editDescription.trim() || '',
           maxUses: editMaxUses ? Number(editMaxUses) : undefined,
@@ -274,7 +284,7 @@ export default function AdminVouchersTab() {
           isActive: editIsActive
         } : v));
         setEditingVoucher(null);
-        showToast(`گۆڕانکارییەکانی کۆپۆنی ${editingVoucher.code} پاشەکەوت کران`);
+        showToast(`کۆپۆنی ${cleanCode} بە سەرکەوتوویی نوێکرایەوە`);
         loadVouchers();
       } else {
         setEditError(res.error || 'نەتوانرا دەستکارییەکە پاشەکەوت بکرێت');
@@ -883,6 +893,26 @@ export default function AdminVouchersTab() {
               )}
 
               <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+                {/* Coupon Code Input */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="font-bold text-gray-800 flex items-center gap-1.5">
+                      <Ticket size={15} className="text-[#D4AF37]" />
+                      <span>کۆدی داشکاندن (Coupon Code)</span>
+                    </label>
+                    <span className="text-[10px] text-gray-400 font-mono">پیتی گەورە بە بێ بۆشایی</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={editCode}
+                    onChange={(e) => setEditCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                    placeholder="بۆ نموونە: SUMMER25"
+                    className="w-full bg-[#F4F7F5] border border-gray-300 focus:border-[#D4AF37] rounded-xl px-4 py-3 font-mono font-black text-sm tracking-wider uppercase focus:outline-none text-[#0F2218] transition-colors"
+                    dir="ltr"
+                    required
+                  />
+                </div>
+
                 {/* Percentage Slider & Number */}
                 <div className="space-y-2 bg-[#F4F7F5] p-4 rounded-2xl border border-gray-200">
                   <div className="flex items-center justify-between">

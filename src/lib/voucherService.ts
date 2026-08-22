@@ -17,8 +17,28 @@ import {
 } from 'firebase/firestore';
 
 const COLLECTION_NAME = 'esim_vouchers';
-const LOCAL_VOUCHERS_KEY = 'coach_esim_vouchers_cache_v2';
-const INITIALIZED_FLAG_KEY = 'coach_vouchers_has_initialized_v2';
+const LOCAL_VOUCHERS_KEY = 'coach_esim_vouchers_cache_v3';
+const INITIALIZED_FLAG_KEY = 'coach_vouchers_has_initialized_v3';
+const DELETED_VOUCHERS_KEY = 'coach_vouchers_deleted_ids_v3';
+
+function getDeletedVoucherIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DELETED_VOUCHERS_KEY);
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function markVouchersAsDeleted(ids: string[]) {
+  try {
+    const deletedSet = getDeletedVoucherIds();
+    ids.forEach(id => deletedSet.add(id));
+    localStorage.setItem(DELETED_VOUCHERS_KEY, JSON.stringify(Array.from(deletedSet)));
+  } catch (e) {
+    // ignore
+  }
+}
 
 // Pre-seeded initial default vouchers (seeded ONLY once upon first launch)
 const DEFAULT_VOUCHERS: ESimVoucher[] = [
@@ -51,10 +71,12 @@ export const voucherService = {
    * Get cached vouchers locally
    */
   getLocalVouchers(): ESimVoucher[] {
+    const deletedIds = getDeletedVoucherIds();
     try {
       const raw = localStorage.getItem(LOCAL_VOUCHERS_KEY);
       if (raw !== null) {
-        return JSON.parse(raw);
+        const parsed: ESimVoucher[] = JSON.parse(raw);
+        return parsed.filter(v => !deletedIds.has(v.id));
       }
       const initialized = localStorage.getItem(INITIALIZED_FLAG_KEY);
       if (initialized) {
@@ -63,15 +85,17 @@ export const voucherService = {
     } catch (e) {
       console.warn('Failed to parse local vouchers cache:', e);
     }
-    return DEFAULT_VOUCHERS;
+    return DEFAULT_VOUCHERS.filter(v => !deletedIds.has(v.id));
   },
 
   /**
    * Save vouchers to local cache
    */
   setLocalVouchers(vouchers: ESimVoucher[]) {
+    const deletedIds = getDeletedVoucherIds();
+    const cleanList = vouchers.filter(v => !deletedIds.has(v.id));
     try {
-      localStorage.setItem(LOCAL_VOUCHERS_KEY, JSON.stringify(vouchers));
+      localStorage.setItem(LOCAL_VOUCHERS_KEY, JSON.stringify(cleanList));
       localStorage.setItem(INITIALIZED_FLAG_KEY, 'true');
     } catch (e) {
       console.warn('Failed to save vouchers locally:', e);
@@ -82,14 +106,18 @@ export const voucherService = {
    * Real-time subscription to all vouchers
    */
   subscribeToVouchers(callback: (vouchers: ESimVoucher[]) => void): () => void {
+    const deletedIds = getDeletedVoucherIds();
     try {
       const vouchersCol = collection(db, COLLECTION_NAME);
       const unsubscribe = onSnapshot(
         vouchersCol,
         (snapshot) => {
+          const activeDeleted = getDeletedVoucherIds();
           const list: ESimVoucher[] = [];
           snapshot.forEach((d) => {
-            list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
+            if (!activeDeleted.has(d.id)) {
+              list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
+            }
           });
           // Sort by creation date descending
           list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -101,9 +129,10 @@ export const voucherService = {
             callback(list);
           } else if (!hasInitialized) {
             // First time ever initialization only
-            voucherService.setLocalVouchers(DEFAULT_VOUCHERS);
-            callback(DEFAULT_VOUCHERS);
-            DEFAULT_VOUCHERS.forEach(async (v) => {
+            const initialList = DEFAULT_VOUCHERS.filter(v => !activeDeleted.has(v.id));
+            voucherService.setLocalVouchers(initialList);
+            callback(initialList);
+            initialList.forEach(async (v) => {
               try {
                 await setDoc(doc(db, COLLECTION_NAME, v.id), v);
               } catch (err) {
@@ -133,11 +162,14 @@ export const voucherService = {
    * Fetch all vouchers once
    */
   async getAllVouchers(): Promise<ESimVoucher[]> {
+    const activeDeleted = getDeletedVoucherIds();
     try {
       const snapshot = await getDocs(collection(db, COLLECTION_NAME));
       const list: ESimVoucher[] = [];
       snapshot.forEach((d) => {
-        list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
+        if (!activeDeleted.has(d.id)) {
+          list.push({ id: d.id, ...(d.data() as any) } as ESimVoucher);
+        }
       });
 
       const hasInitialized = localStorage.getItem(INITIALIZED_FLAG_KEY);
@@ -147,13 +179,14 @@ export const voucherService = {
         voucherService.setLocalVouchers(list);
         return list;
       } else if (!hasInitialized) {
-        voucherService.setLocalVouchers(DEFAULT_VOUCHERS);
-        DEFAULT_VOUCHERS.forEach(async (v) => {
+        const initialList = DEFAULT_VOUCHERS.filter(v => !activeDeleted.has(v.id));
+        voucherService.setLocalVouchers(initialList);
+        initialList.forEach(async (v) => {
           try {
             await setDoc(doc(db, COLLECTION_NAME, v.id), v);
           } catch (err) {}
         });
-        return DEFAULT_VOUCHERS;
+        return initialList;
       } else {
         voucherService.setLocalVouchers([]);
         return [];
@@ -227,7 +260,7 @@ export const voucherService = {
   },
 
   /**
-   * Update an existing voucher (e.g. adjust percentage, toggle active, change expiration)
+   * Update an existing voucher (e.g. adjust percentage, change code, toggle active, change expiration)
    */
   async updateVoucher(
     voucherId: string,
@@ -236,7 +269,17 @@ export const voucherService = {
     try {
       const sanitizedUpdates: any = { ...updates };
       if (sanitizedUpdates.code) {
-        sanitizedUpdates.code = sanitizedUpdates.code.trim().toUpperCase().replace(/\s+/g, '');
+        const cleanCode = sanitizedUpdates.code.trim().toUpperCase().replace(/\s+/g, '');
+        if (!cleanCode) {
+          return { success: false, error: 'کۆدی داشکاندن نابێت بەتاڵ بێت.' };
+        }
+        // Check if another voucher already uses this code
+        const allVouchers = await voucherService.getAllVouchers();
+        const duplicate = allVouchers.find(v => v.id !== voucherId && v.code.toUpperCase() === cleanCode);
+        if (duplicate) {
+          return { success: false, error: `کۆدی "${cleanCode}" پێشتر بۆ کۆپۆنێکی تر تۆمارکراوە.` };
+        }
+        sanitizedUpdates.code = cleanCode;
       }
       if (sanitizedUpdates.discountPercentage !== undefined) {
         sanitizedUpdates.discountPercentage = Math.min(
@@ -266,18 +309,23 @@ export const voucherService = {
   },
 
   /**
-   * Delete a voucher
+   * Delete a voucher permanently
    */
   async deleteVoucher(voucherId: string): Promise<{ success: boolean; error?: string }> {
     try {
+      // 1. Mark in permanent deleted set
+      markVouchersAsDeleted([voucherId]);
+
+      // 2. Remove from local cache immediately
+      const local = voucherService.getLocalVouchers().filter(v => v.id !== voucherId);
+      voucherService.setLocalVouchers(local);
+
+      // 3. Delete from Firestore
       try {
         await deleteDoc(doc(db, COLLECTION_NAME, voucherId));
       } catch (fsErr) {
         console.warn('Firestore voucher delete fallback:', fsErr);
       }
-
-      const local = voucherService.getLocalVouchers().filter(v => v.id !== voucherId);
-      voucherService.setLocalVouchers(local);
 
       return { success: true };
     } catch (err: any) {
