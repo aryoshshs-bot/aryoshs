@@ -36,6 +36,17 @@ import {
 import { ESimVoucher } from '../types';
 import { voucherService } from '../lib/voucherService';
 
+function formatTimestampForDateInput(ts: number | null | undefined): string {
+  if (!ts) return '';
+  try {
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return d.toISOString().split('T')[0];
+  } catch {
+    return '';
+  }
+}
+
 export default function AdminVouchersTab() {
   const [vouchers, setVouchers] = useState<ESimVoucher[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -239,7 +250,7 @@ export default function AdminVouchersTab() {
     setEditPercentage(voucher.discountPercentage || 15);
     setEditDescription(voucher.description || '');
     setEditMaxUses(voucher.maxUses ? String(voucher.maxUses) : '');
-    setEditExpiresAt(voucher.expiresAt ? String(voucher.expiresAt).split('T')[0] : '');
+    setEditExpiresAt(formatTimestampForDateInput(voucher.expiresAt));
     setEditIsActive(voucher.isActive);
     setEditError(null);
   };
