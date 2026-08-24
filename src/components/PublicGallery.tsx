@@ -503,11 +503,15 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             {/* Gold flight curves decoration */}
             <div className="absolute -bottom-10 left-0 right-0 h-16 border-t-2 border-b-2 border-[#D4AF37]/30 rounded-[100%] pointer-events-none" />
 
-            {/* Left: Crescent Moon & Plane Logo */}
+            {/* Left: Official Coach Travel Logo */}
             <div className="flex items-center gap-4 relative z-10">
-              <div className="relative w-16 h-16 md:w-20 md:h-20 flex flex-col items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#0d2217] shadow-xl shrink-0">
-                <Plane className="text-[#D4AF37] -rotate-12 mb-0.5" size={28} />
-                <span className="text-[9px] font-bold text-[#E5C158] uppercase tracking-tighter">COACH</span>
+              <div className="relative w-16 h-16 md:w-20 md:h-20 flex items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#0d2217] shadow-xl shrink-0 p-2 overflow-hidden">
+                <img 
+                  src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
+                  alt="Coach Travel Logo" 
+                  className="w-full h-full object-contain filter drop-shadow"
+                  referrerPolicy="no-referrer"
+                />
               </div>
               <div className="flex flex-col text-right">
                 <span className="text-sm text-[#D4AF37] font-bold tracking-widest uppercase">COACH TRAVEL CO.</span>
