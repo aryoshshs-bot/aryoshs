@@ -232,7 +232,6 @@ export default function AdminVouchersTab() {
         setNewExpiresAt('');
         setNewIsActive(true);
         showToast(`کۆپۆنی ${cleanCode} بە سەرکەوتوویی دروستکرا`);
-        loadVouchers();
       } else {
         setCreateError(res.error || 'نەتوانرا کۆپۆن دروست بکرێت');
       }

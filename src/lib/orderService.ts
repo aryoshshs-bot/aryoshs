@@ -12,17 +12,55 @@ import {
   setDoc, 
   getDoc, 
   getDocs, 
-  query, 
-  where, 
-  orderBy, 
   onSnapshot, 
   updateDoc, 
   deleteDoc 
 } from 'firebase/firestore';
 
 const COLLECTION_NAME = 'esim_orders';
-const LOCAL_ORDERS_KEY = 'coach_esim_orders_cache_v1';
-const DELETED_ORDERS_KEY = 'coach_esim_deleted_ids_v1';
+const LOCAL_ORDERS_KEY = 'coach_esim_orders_cache_v2';
+const DELETED_ORDERS_KEY = 'coach_esim_deleted_ids_v2';
+
+function cleanObjectForFirestore(obj: Record<string, any>): Record<string, any> {
+  const cleaned: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      cleaned[key] = value;
+    }
+  }
+  return cleaned;
+}
+
+function parseFirestoreOrder(d: any): ESimOrder {
+  const data = typeof d.data === 'function' ? d.data() : d;
+  const id = d.id || data.id || `ord_${Date.now()}`;
+  return {
+    id,
+    referenceCode: data.referenceCode || `CT-${Math.floor(100000 + Math.random() * 900000)}`,
+    userId: data.userId || '',
+    userName: data.userName || 'کڕیار',
+    userPhone: data.userPhone || '',
+    planId: data.planId || '',
+    planName: data.planName || '',
+    planCountry: data.planCountry || '',
+    planData: data.planData || '',
+    planDays: Number(data.planDays) || 0,
+    priceIqd: Number(data.priceIqd) || 0,
+    priceUsd: Number(data.priceUsd) || 0,
+    originalPriceIqd: data.originalPriceIqd ? Number(data.originalPriceIqd) : undefined,
+    originalPriceUsd: data.originalPriceUsd ? Number(data.originalPriceUsd) : undefined,
+    voucherCode: data.voucherCode || undefined,
+    discountPercentage: data.discountPercentage ? Number(data.discountPercentage) : undefined,
+    discountIqd: data.discountIqd ? Number(data.discountIqd) : undefined,
+    receiptUrl: data.receiptUrl || '',
+    status: (data.status as any) || 'pending',
+    createdAt: Number(data.createdAt) || Date.now(),
+    updatedAt: data.updatedAt ? Number(data.updatedAt) : undefined,
+    declineReason: data.declineReason || undefined,
+    adminNotes: data.adminNotes || undefined,
+    esimCode: data.esimCode || undefined,
+  };
+}
 
 function getDeletedOrderIds(): Set<string> {
   try {
@@ -84,34 +122,58 @@ export const orderService = {
         planName: params.planName,
         planCountry: params.planCountry,
         planData: params.planData,
-        planDays: params.planDays,
-        priceIqd: params.priceIqd,
-        priceUsd: params.priceUsd,
-        originalPriceIqd: params.originalPriceIqd,
-        originalPriceUsd: params.originalPriceUsd,
-        voucherCode: params.voucherCode,
-        discountPercentage: params.discountPercentage,
-        discountIqd: params.discountIqd,
+        planDays: Number(params.planDays),
+        priceIqd: Number(params.priceIqd),
+        priceUsd: Number(params.priceUsd),
+        originalPriceIqd: params.originalPriceIqd ? Number(params.originalPriceIqd) : undefined,
+        originalPriceUsd: params.originalPriceUsd ? Number(params.originalPriceUsd) : undefined,
+        voucherCode: params.voucherCode ? params.voucherCode.trim().toUpperCase() : undefined,
+        discountPercentage: params.discountPercentage ? Number(params.discountPercentage) : undefined,
+        discountIqd: params.discountIqd ? Number(params.discountIqd) : undefined,
         receiptUrl: params.receiptUrl,
         status: 'pending',
         createdAt: Date.now(),
       };
 
-      // Save in Firestore
+      // 1. Prepare sanitized Firestore payload (NO undefined values)
+      const firestorePayload = cleanObjectForFirestore({
+        id: newOrder.id,
+        referenceCode: newOrder.referenceCode,
+        userId: newOrder.userId,
+        userName: newOrder.userName,
+        userPhone: newOrder.userPhone,
+        planId: newOrder.planId,
+        planName: newOrder.planName,
+        planCountry: newOrder.planCountry,
+        planData: newOrder.planData,
+        planDays: newOrder.planDays,
+        priceIqd: newOrder.priceIqd,
+        priceUsd: newOrder.priceUsd,
+        originalPriceIqd: newOrder.originalPriceIqd ?? null,
+        originalPriceUsd: newOrder.originalPriceUsd ?? null,
+        voucherCode: newOrder.voucherCode ?? null,
+        discountPercentage: newOrder.discountPercentage ?? null,
+        discountIqd: newOrder.discountIqd ?? null,
+        receiptUrl: newOrder.receiptUrl,
+        status: 'pending',
+        createdAt: newOrder.createdAt,
+      });
+
+      // 2. Save in Firestore
       try {
-        await setDoc(doc(db, COLLECTION_NAME, orderId), newOrder);
+        await setDoc(doc(db, COLLECTION_NAME, orderId), firestorePayload);
       } catch (fsErr) {
-        console.warn('Firestore write failed, saving locally:', fsErr);
+        console.warn('Firestore order write error:', fsErr);
       }
 
-      // If voucher was used, increment usage counter in background
+      // 3. If voucher was used, increment usage counter in background
       if (params.voucherCode) {
         voucherService.incrementUsage(params.voucherCode).catch(err => {
           console.warn('Could not increment voucher usage:', err);
         });
       }
 
-      // Save in local storage cache
+      // 4. Save in local storage cache immediately
       try {
         const cached = orderService.getLocalOrders().filter(o => o.id !== orderId);
         cached.unshift(newOrder);
@@ -135,18 +197,12 @@ export const orderService = {
     const deletedIds = getDeletedOrderIds();
 
     try {
-      const q = query(
-        collection(db, COLLECTION_NAME),
-        where('userId', '==', userId),
-        orderBy('createdAt', 'desc')
-      );
-
-      unsubscribeFirestore = onSnapshot(q, (snapshot) => {
+      unsubscribeFirestore = onSnapshot(collection(db, COLLECTION_NAME), (snapshot) => {
         const activeDeleted = getDeletedOrderIds();
         const orders: ESimOrder[] = [];
         snapshot.forEach((d) => {
-          const item = d.data() as ESimOrder;
-          if (!activeDeleted.has(item.id)) {
+          const item = parseFirestoreOrder(d);
+          if (item.userId === userId && !activeDeleted.has(item.id)) {
             orders.push(item);
           }
         });
@@ -164,7 +220,7 @@ export const orderService = {
         const sorted = Array.from(combinedMap.values()).sort((a, b) => b.createdAt - a.createdAt);
         callback(sorted);
       }, (err) => {
-        console.warn('Firestore subscription fallback:', err);
+        console.warn('Firestore user orders subscription fallback:', err);
         const local = orderService.getLocalOrders().filter(o => o.userId === userId && !deletedIds.has(o.id));
         callback(local);
       });
@@ -188,16 +244,11 @@ export const orderService = {
     let unsubscribeFirestore: (() => void) | null = null;
 
     try {
-      const q = query(
-        collection(db, COLLECTION_NAME),
-        orderBy('createdAt', 'desc')
-      );
-
-      unsubscribeFirestore = onSnapshot(q, (snapshot) => {
+      unsubscribeFirestore = onSnapshot(collection(db, COLLECTION_NAME), (snapshot) => {
         const activeDeleted = getDeletedOrderIds();
         const firestoreOrders: ESimOrder[] = [];
         snapshot.forEach((d) => {
-          const item = d.data() as ESimOrder;
+          const item = parseFirestoreOrder(d);
           if (!activeDeleted.has(item.id)) {
             firestoreOrders.push(item);
           }
@@ -248,14 +299,13 @@ export const orderService = {
       ...(options?.esimCode ? { esimCode: options.esimCode } : {}),
     };
 
-    // If approved, remove declineReason if present
     if (status === 'approved') {
       updateData.declineReason = '';
     }
 
     try {
       const docRef = doc(db, COLLECTION_NAME, orderId);
-      await updateDoc(docRef, updateData);
+      await updateDoc(docRef, cleanObjectForFirestore(updateData));
     } catch (err) {
       console.warn('Firestore update status failed, updating locally:', err);
     }
@@ -277,7 +327,6 @@ export const orderService = {
    * Delete an order (Admin only - ONLY allows deleting pending or declined orders, approved orders CANNOT be deleted)
    */
   async deleteOrder(orderId: string): Promise<boolean> {
-    // Check if the order is approved - approved orders MUST NEVER be deleted
     const local = orderService.getLocalOrders();
     const existing = local.find(o => o.id === orderId);
     if (existing && existing.status === 'approved') {
@@ -327,7 +376,6 @@ export const orderService = {
   async deleteMultipleOrders(orderIds: string[]): Promise<void> {
     if (!orderIds || orderIds.length === 0) return;
 
-    // Filter out approved orders from the deletion batch
     const local = orderService.getLocalOrders();
     const approvedIds = new Set(local.filter(o => o.status === 'approved').map(o => o.id));
     const safeToDeleteIds = orderIds.filter(id => !approvedIds.has(id));
@@ -356,7 +404,7 @@ export const orderService = {
         const docRef = doc(db, COLLECTION_NAME, id);
         const snap = await getDoc(docRef);
         if (snap.exists() && (snap.data() as ESimOrder).status === 'approved') {
-          return; // Skip approved orders in firestore
+          return;
         }
         await deleteDoc(docRef);
       } catch (err) {

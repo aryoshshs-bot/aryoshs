@@ -114,15 +114,23 @@ export const voucherService = {
             });
           });
 
-          // Sort by creation date descending
-          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          // Merge Firestore with local cache so newly created items appear instantly
+          const local = voucherService.getLocalVouchers();
+          const map = new Map<string, ESimVoucher>();
+          list.forEach(v => map.set(v.id, v));
+          local.forEach(v => {
+            if (!map.has(v.id)) {
+              map.set(v.id, v);
+            }
+          });
 
+          const combined = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
           const hasInitialized = localStorage.getItem(INITIALIZED_FLAG_KEY);
 
-          if (list.length > 0) {
+          if (combined.length > 0) {
             localStorage.setItem(INITIALIZED_FLAG_KEY, 'true');
-            voucherService.setLocalVouchers(list);
-            callback(list);
+            voucherService.setLocalVouchers(combined);
+            callback(combined);
           } else if (!hasInitialized) {
             // First time ever launch: seed defaults to Firestore
             localStorage.setItem(INITIALIZED_FLAG_KEY, 'true');
@@ -147,31 +155,8 @@ export const voucherService = {
               }
             });
           } else {
-            // Firestore is empty. Check if local cache has newly created items
-            const local = voucherService.getLocalVouchers();
-            if (local.length > 0) {
-              callback(local);
-              // Push local items to Firestore so they persist in cloud
-              local.forEach(async (v) => {
-                try {
-                  await setDoc(doc(db, COLLECTION_NAME, v.id), cleanObjectForFirestore({
-                    id: v.id,
-                    code: v.code,
-                    discountPercentage: v.discountPercentage,
-                    isActive: v.isActive,
-                    maxUses: v.maxUses ?? null,
-                    usedCount: v.usedCount,
-                    expiresAt: v.expiresAt ?? null,
-                    createdAt: v.createdAt,
-                    description: v.description ?? '',
-                    minOrderAmountIqd: v.minOrderAmountIqd ?? 0
-                  }));
-                } catch (e) {}
-              });
-            } else {
-              voucherService.setLocalVouchers([]);
-              callback([]);
-            }
+            voucherService.setLocalVouchers([]);
+            callback([]);
           }
         },
         (error) => {
@@ -213,10 +198,16 @@ export const voucherService = {
       const hasInitialized = localStorage.getItem(INITIALIZED_FLAG_KEY);
 
       if (list.length > 0) {
-        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const local = voucherService.getLocalVouchers();
+        const map = new Map<string, ESimVoucher>();
+        list.forEach(v => map.set(v.id, v));
+        local.forEach(v => {
+          if (!map.has(v.id)) map.set(v.id, v);
+        });
+        const combined = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         localStorage.setItem(INITIALIZED_FLAG_KEY, 'true');
-        voucherService.setLocalVouchers(list);
-        return list;
+        voucherService.setLocalVouchers(combined);
+        return combined;
       } else if (!hasInitialized) {
         localStorage.setItem(INITIALIZED_FLAG_KEY, 'true');
         voucherService.setLocalVouchers(DEFAULT_VOUCHERS);

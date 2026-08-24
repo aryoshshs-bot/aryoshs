@@ -155,9 +155,9 @@ export default function FIBPaymentModal({
     reader.onload = (event) => {
       const img = new Image();
       img.onload = () => {
-        // Compress using Canvas
+        // Compress using Canvas for fast and lightweight Firestore storage
         const canvas = document.createElement('canvas');
-        const maxDimension = 1200;
+        const maxDimension = 800;
         let width = img.width;
         let height = img.height;
 
@@ -174,7 +174,7 @@ export default function FIBPaymentModal({
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
           setReceiptImage(compressedDataUrl);
           setError(null);
         }
