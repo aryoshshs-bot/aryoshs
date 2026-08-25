@@ -107,6 +107,8 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
   const [userSearch, setUserSearch] = useState('');
   const [userFilter, setUserFilter] = useState<'all' | 'with_orders' | 'no_orders'>('all');
   const [selectedUserForOrders, setSelectedUserForOrders] = useState<CustomerUser | null>(null);
+  const [userToDelete, setUserToDelete] = useState<CustomerUser | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
 
   // Edit Customer User State
   const [editingUser, setEditingUser] = useState<CustomerUser | null>(null);
@@ -704,6 +706,29 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
       alert('کێشەیەک ڕوویدا لە دروستکردنی بەکارهێنەر');
     } finally {
       setIsCreatingUser(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return;
+    setIsDeletingUser(true);
+    try {
+      const res = await customerAuthService.deleteCustomerUser(userToDelete.id, userToDelete.phoneNumber);
+      if (res.success) {
+        // Optimistically remove from state
+        setUsers(prev => prev.filter(u => u.id !== userToDelete.id));
+        setUserToDelete(null);
+        if (editingUser?.id === userToDelete.id) {
+          setEditingUser(null);
+        }
+      } else {
+        alert(res.error || 'نەتوانرا بەکارهێنەر بسڕدرێتەوە.');
+      }
+    } catch (err) {
+      console.error('Failed to delete user:', err);
+      alert('کێشەیەک ڕوویدا لە سڕینەوەی بەکارهێنەر.');
+    } finally {
+      setIsDeletingUser(false);
     }
   };
 
@@ -1660,7 +1685,7 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                               </div>
                             </div>
 
-                            {/* User Action Buttons (strictly NO delete user button) */}
+                            {/* User Action Buttons */}
                             <div className="flex items-center gap-2 self-end lg:self-center flex-wrap">
                               {/* View Customer Orders */}
                               <button
@@ -1704,6 +1729,16 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                                 title="دەستکاریکردنی زانیارییەکانی بەکارهێنەر"
                               >
                                 <EditIcon size={16} />
+                              </button>
+
+                              {/* Delete Customer Account */}
+                              <button
+                                type="button"
+                                onClick={() => setUserToDelete(user)}
+                                className="p-2.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-600 rounded-xl transition-colors cursor-pointer"
+                                title="سڕینەوەی ئەم بەکارهێنەرە"
+                              >
+                                <Trash2 size={16} />
                               </button>
                             </div>
                           </div>
@@ -2641,30 +2676,112 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 </div>
               </div>
 
-              <div className="flex gap-2 justify-end pt-3 border-t border-gray-100">
+              <div className="flex items-center justify-between pt-3 border-t border-gray-100">
                 <button
                   type="button"
                   disabled={isSavingUser}
-                  onClick={() => setEditingUser(null)}
+                  onClick={() => {
+                    const u = editingUser;
+                    setEditingUser(null);
+                    setUserToDelete(u);
+                  }}
+                  className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  <Trash2 size={14} />
+                  <span>سڕینەوەی بەکارهێنەر</span>
+                </button>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={isSavingUser}
+                    onClick={() => setEditingUser(null)}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer disabled:opacity-50"
+                  >
+                    پاشگەزبوونەوە
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingUser}
+                    onClick={handleSaveEditUser}
+                    className="px-6 py-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl text-xs font-black shadow flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingUser ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        <span>خەریکی پاشەکەوتکردنە...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check size={14} />
+                        <span>پاشەکەوتکردنی گۆڕانکاری</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete User Confirmation Modal */}
+      <AnimatePresence>
+        {userToDelete && (
+          <div className="fixed inset-0 z-[190] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" dir="rtl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl border border-rose-200 text-right space-y-5"
+            >
+              <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <Trash2 size={24} />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-[#0F2218]">سڕینەوەی هەژماری بەکارهێنەر</h3>
+                  <p className="text-xs text-rose-600 font-bold">ئەم کردارە گەڕانەوەی نییە</p>
+                </div>
+              </div>
+
+              <div className="bg-rose-50/70 p-4 rounded-2xl border border-rose-100 space-y-2.5">
+                <p className="text-xs text-rose-950 font-bold leading-relaxed">
+                  ئایا دڵنیایت لە سڕینەوەی تەواوەتی ئەم بەکارهێنەرە لە سیستەمدا؟
+                </p>
+                <div className="bg-white p-3 rounded-xl border border-rose-200/60 text-xs space-y-1">
+                  <div className="font-black text-[#0F2218]">👤 {userToDelete.fullName}</div>
+                  <div className="font-mono text-gray-600" dir="ltr">📱 {formatPhoneForDisplay(userToDelete.phoneNumber)}</div>
+                </div>
+                <p className="text-[11px] text-gray-500 font-medium leading-relaxed">
+                  پاش سڕینەوە، هەژمارەکە لە بنکەی دراوە لادەبرێت و کڕیار ناتوانێت بچێتە ژوورەوە.
+                </p>
+              </div>
+
+              <div className="flex gap-2 justify-end pt-2">
+                <button
+                  type="button"
+                  disabled={isDeletingUser}
+                  onClick={() => setUserToDelete(null)}
                   className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 cursor-pointer disabled:opacity-50"
                 >
                   پاشگەزبوونەوە
                 </button>
                 <button
                   type="button"
-                  disabled={isSavingUser}
-                  onClick={handleSaveEditUser}
-                  className="px-6 py-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl text-xs font-black shadow flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  disabled={isDeletingUser}
+                  onClick={handleDeleteUser}
+                  className="px-6 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black shadow flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-transform active:scale-95"
                 >
-                  {isSavingUser ? (
+                  {isDeletingUser ? (
                     <>
                       <Loader2 size={14} className="animate-spin" />
-                      <span>خەریکی پاشەکەوتکردنە...</span>
+                      <span>خەریکی سڕینەوەیە...</span>
                     </>
                   ) : (
                     <>
-                      <Check size={14} />
-                      <span>پاشەکەوتکردنی گۆڕانکاری</span>
+                      <Trash2 size={14} />
+                      <span>بەڵێ، بیسڕەوە</span>
                     </>
                   )}
                 </button>

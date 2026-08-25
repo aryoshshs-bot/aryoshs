@@ -11,6 +11,7 @@ import {
   getDoc, 
   setDoc, 
   updateDoc, 
+  deleteDoc,
   onSnapshot, 
   query, 
   orderBy 
@@ -374,6 +375,67 @@ class CustomerAuthService {
       localUsers[cleanPhone] = newUser;
       localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(localUsers));
       return { success: true, user: newUser };
+    }
+  }
+
+  /**
+   * Delete a customer user from Firestore and LocalStorage
+   */
+  public async deleteCustomerUser(userId: string, phoneNumber?: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      // 1. Delete from Firestore
+      try {
+        const userDocRef = doc(db, 'customer_users', userId);
+        await deleteDoc(userDocRef);
+      } catch (fsErr) {
+        console.warn('Firestore delete user error, proceeding with local cleanup:', fsErr);
+      }
+
+      // 2. Delete from LocalStorage
+      try {
+        const localUsersStr = localStorage.getItem(LOCAL_USERS_KEY) || '{}';
+        const localUsers = JSON.parse(localUsersStr);
+        let updated = false;
+
+        for (const [k, v] of Object.entries(localUsers)) {
+          const userObj = v as CustomerUser;
+          if (userObj.id === userId || (phoneNumber && normalizePhoneNumber(userObj.phoneNumber) === normalizePhoneNumber(phoneNumber))) {
+            delete localUsers[k];
+            updated = true;
+          }
+        }
+
+        if (updated) {
+          localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(localUsers));
+        }
+
+        // If currently signed in user, sign out
+        if (this.currentUser && (this.currentUser.id === userId || (phoneNumber && normalizePhoneNumber(this.currentUser.phoneNumber) === normalizePhoneNumber(phoneNumber)))) {
+          this.signOut();
+        }
+      } catch (e) {
+        console.warn('Error clearing user from local storage:', e);
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      console.error('Failed to delete customer user:', err);
+      return { success: false, error: err.message || 'نەتوانرا بەکارهێنەر بسڕدرێتەوە' };
+    }
+  }
+
+  /**
+   * Delete multiple customer users
+   */
+  public async deleteMultipleUsers(userIds: string[]): Promise<{ success: boolean; error?: string }> {
+    try {
+      for (const id of userIds) {
+        await this.deleteCustomerUser(id);
+      }
+      return { success: true };
+    } catch (err: any) {
+      console.error('Failed to delete multiple users:', err);
+      return { success: false, error: err.message || 'نەتوانرا بەکارهێنەرەکان بسڕدرێنەوە' };
     }
   }
 }

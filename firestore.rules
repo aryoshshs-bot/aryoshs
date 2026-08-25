@@ -38,9 +38,8 @@ service cloud.firestore {
       // Allow registration with phone and password
       allow create: if request.resource.data.phoneNumber is string 
                    && request.resource.data.password is string;
-      // Allow user profile updates
-      allow update: if true;
-      allow delete: if false;
+      // Allow user profile updates and deletion
+      allow update, delete: if true;
     }
 
     // 5. eSIM Promo / Voucher Codes
