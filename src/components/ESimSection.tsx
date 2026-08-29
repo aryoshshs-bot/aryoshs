@@ -34,6 +34,7 @@ import { customerAuthService } from '../lib/customerAuthService';
 import FIBPaymentModal from './FIBPaymentModal';
 import CustomerAuthModal from './CustomerAuthModal';
 import CustomerOrdersModal from './CustomerOrdersModal';
+import ESimCompatibilityModal from './ESimCompatibilityModal';
 
 interface ESimSectionProps {
   settings?: AppSettings | null;
@@ -145,6 +146,7 @@ export default function ESimSection({
   // Modal states
   const [selectedPlanForDetails, setSelectedPlanForDetails] = useState<ESimPlan | null>(null);
   const [selectedPlanForFIB, setSelectedPlanForFIB] = useState<ESimPlan | null>(null);
+  const [planForCompatibilityCheck, setPlanForCompatibilityCheck] = useState<ESimPlan | null>(null);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const [showCustomerAuth, setShowCustomerAuth] = useState(false);
   const [showCustomerOrders, setShowCustomerOrders] = useState(false);
@@ -176,7 +178,15 @@ export default function ESimSection({
   };
 
   const handleBuyWithFIB = (plan: ESimPlan) => {
-    setSelectedPlanForFIB(plan);
+    setPlanForCompatibilityCheck(plan);
+  };
+
+  const handleConfirmCompatibility = () => {
+    if (planForCompatibilityCheck) {
+      const plan = planForCompatibilityCheck;
+      setPlanForCompatibilityCheck(null);
+      setSelectedPlanForFIB(plan);
+    }
   };
 
   // Load plans from API (with automatic fallback for static hosting / GitHub Pages)
@@ -1201,6 +1211,18 @@ export default function ESimSection({
               </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* eSIM Device Compatibility & Responsibility Warning Modal */}
+      <AnimatePresence>
+        {planForCompatibilityCheck && (
+          <ESimCompatibilityModal
+            isOpen={!!planForCompatibilityCheck}
+            plan={planForCompatibilityCheck}
+            onClose={() => setPlanForCompatibilityCheck(null)}
+            onConfirm={handleConfirmCompatibility}
+          />
         )}
       </AnimatePresence>
 

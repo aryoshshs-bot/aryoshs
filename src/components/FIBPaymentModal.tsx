@@ -461,6 +461,17 @@ export default function FIBPaymentModal({
               </p>
             </div>
 
+            {/* eSIM Compatibility & Disclaimer Notice */}
+            <div className="bg-amber-500/10 border border-amber-400/30 rounded-2xl p-3.5 mb-4 text-right space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
+                <AlertCircle size={14} className="shrink-0 text-amber-400" />
+                <span>بیرخستنەوەی گرنگی پشتگیریکردنی مۆبایل:</span>
+              </div>
+              <p className="text-[11px] text-amber-100/80 leading-relaxed font-medium">
+                بۆ دڵنیابوون لەوەی مۆبایلەکەت پشتگیری eSIM دەکات، لێبدە <span className="font-mono font-bold bg-black/40 px-1.5 py-0.5 rounded text-amber-300">*#06#</span> و سەیری بوونی کۆدی EID بکە. تکایە ئاگاداربە بەهۆی دیجیتاڵی بوونی کۆدەکە، بەرپرسیارێتی پشتگیرینەکردنی مۆبایل لە ئەستۆی کڕیارە و پارە ناگەڕێندرێتەوە.
+              </p>
+            </div>
+
             {/* Prompt login if not logged in */}
             {!currentUser ? (
               <div className="bg-amber-500/15 border border-amber-500/40 rounded-2xl p-4 mb-4 text-center">
