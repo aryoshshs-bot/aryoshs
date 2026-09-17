@@ -110,6 +110,7 @@ export interface ESimOrder {
   discountPercentage?: number;
   discountIqd?: number;
   receiptUrl: string; // Base64 or image URL
+  paymentMethod?: 'fib' | 'whatsapp';
   status: 'pending' | 'approved' | 'declined';
   createdAt: number;
   updatedAt?: number;
@@ -151,3 +152,18 @@ export interface AppSettings {
   esimSettings?: ESimSettings;
   fibSettings?: FIBSettings;
 }
+
+export interface EmployeeVerification {
+  id: string; // unique ID e.g. "emp_1726580000" or code
+  code: string; // Verification code e.g. "CT-EMP-849201"
+  fullName: string; // Full legal or known employee name
+  roleTitle?: string; // Job title / Position e.g. "کارمەندی تکت و فڕۆکەوانی", "ڕێبەری گەشتەکان"
+  department?: string; // Department e.g. "بەشی تکت و فڕۆکەوانی", "بەشی گەشتوگوزار"
+  phone?: string; // Optional phone
+  email?: string; // Optional email
+  status: 'active' | 'inactive'; // Active employee vs suspended/former
+  issuedDate: number; // Timestamp
+  notes?: string; // Internal admin notes
+  verifiedBy?: string; // "کۆمپانیای کۆچ تراڤڵ (Coach Travel Management)"
+}
+

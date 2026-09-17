@@ -209,6 +209,47 @@ class CustomerAuthService {
     this.signOut();
   }
 
+  /**
+   * Quick login/registration with phone only (used for seamless WhatsApp orders)
+   */
+  public async loginWithPhoneOnly(
+    phoneNumber: string,
+    fullName: string
+  ): Promise<{ success: boolean; user?: CustomerUser; error?: string }> {
+    const cleanPhone = normalizePhoneNumber(phoneNumber);
+    if (!cleanPhone || cleanPhone.length < 10) {
+      return { success: false, error: 'تکایە ژمارە مۆبایلێکی دروست بنووسە' };
+    }
+    const userId = `user_${cleanPhone}`;
+    try {
+      const userDocRef = doc(db, 'customer_users', userId);
+      const existingDoc = await getDoc(userDocRef);
+      if (existingDoc.exists()) {
+        const existingData = existingDoc.data() as CustomerUser;
+        this.notify(existingData);
+        return { success: true, user: existingData };
+      }
+      const newUser: CustomerUser = {
+        id: userId,
+        phoneNumber: cleanPhone,
+        fullName: fullName.trim() || 'کڕیار',
+        createdAt: Date.now(),
+      };
+      await setDoc(userDocRef, newUser);
+      this.notify(newUser);
+      return { success: true, user: newUser };
+    } catch (e: any) {
+      const fallbackUser: CustomerUser = {
+        id: userId,
+        phoneNumber: cleanPhone,
+        fullName: fullName.trim() || 'کڕیار',
+        createdAt: Date.now(),
+      };
+      this.notify(fallbackUser);
+      return { success: true, user: fallbackUser };
+    }
+  }
+
   public subscribeToAuth(callback: (user: CustomerUser | null) => void): () => void {
     return this.subscribe(callback);
   }

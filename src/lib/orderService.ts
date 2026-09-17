@@ -53,6 +53,7 @@ function parseFirestoreOrder(d: any): ESimOrder {
     discountPercentage: data.discountPercentage ? Number(data.discountPercentage) : undefined,
     discountIqd: data.discountIqd ? Number(data.discountIqd) : undefined,
     receiptUrl: data.receiptUrl || '',
+    paymentMethod: data.paymentMethod || (data.receiptUrl ? 'fib' : 'whatsapp'),
     status: (data.status as any) || 'pending',
     createdAt: Number(data.createdAt) || Date.now(),
     updatedAt: data.updatedAt ? Number(data.updatedAt) : undefined,
@@ -88,7 +89,7 @@ function generateReferenceCode(): string {
 
 export const orderService = {
   /**
-   * Create a new eSIM order with payment receipt
+   * Create a new eSIM order with payment receipt (FIB or general)
    */
   async createOrder(params: {
     userId: string;
@@ -101,7 +102,9 @@ export const orderService = {
     planDays: number;
     priceIqd: number;
     priceUsd: number;
-    receiptUrl: string;
+    receiptUrl?: string;
+    paymentMethod?: 'fib' | 'whatsapp';
+    adminNotes?: string;
     originalPriceIqd?: number;
     originalPriceUsd?: number;
     voucherCode?: string;
@@ -130,7 +133,9 @@ export const orderService = {
         voucherCode: params.voucherCode ? params.voucherCode.trim().toUpperCase() : undefined,
         discountPercentage: params.discountPercentage ? Number(params.discountPercentage) : undefined,
         discountIqd: params.discountIqd ? Number(params.discountIqd) : undefined,
-        receiptUrl: params.receiptUrl,
+        receiptUrl: params.receiptUrl || '',
+        paymentMethod: params.paymentMethod || (params.receiptUrl ? 'fib' : 'whatsapp'),
+        adminNotes: params.adminNotes,
         status: 'pending',
         createdAt: Date.now(),
       };
@@ -155,6 +160,8 @@ export const orderService = {
         discountPercentage: newOrder.discountPercentage ?? null,
         discountIqd: newOrder.discountIqd ?? null,
         receiptUrl: newOrder.receiptUrl,
+        paymentMethod: newOrder.paymentMethod,
+        adminNotes: newOrder.adminNotes ?? null,
         status: 'pending',
         createdAt: newOrder.createdAt,
       });
@@ -190,6 +197,39 @@ export const orderService = {
   },
 
   /**
+   * Create a new order placed directly via WhatsApp button
+   */
+  async createWhatsAppOrder(params: {
+    userId?: string;
+    userName: string;
+    userPhone: string;
+    planId: string;
+    planName: string;
+    planCountry: string;
+    planData: string;
+    planDays: number;
+    priceIqd: number;
+    priceUsd: number;
+    adminNotes?: string;
+  }): Promise<{ success: boolean; order?: ESimOrder; error?: string }> {
+    return this.createOrder({
+      userId: params.userId || `wa_customer_${Date.now()}`,
+      userName: params.userName || 'کڕیاری واتسئەپ',
+      userPhone: params.userPhone || '',
+      planId: params.planId,
+      planName: params.planName,
+      planCountry: params.planCountry,
+      planData: params.planData,
+      planDays: params.planDays,
+      priceIqd: params.priceIqd,
+      priceUsd: params.priceUsd,
+      receiptUrl: '',
+      paymentMethod: 'whatsapp',
+      adminNotes: params.adminNotes || 'داواکراوە لە ڕێگەی واتسئەپ',
+    });
+  },
+
+  /**
    * Realtime subscription to a specific user's orders
    */
   subscribeToUserOrders(userId: string, callback: (orders: ESimOrder[]) => void): () => void {
@@ -198,21 +238,21 @@ export const orderService = {
 
     try {
       unsubscribeFirestore = onSnapshot(collection(db, COLLECTION_NAME), (snapshot) => {
-        const activeDeleted = getDeletedOrderIds();
         const orders: ESimOrder[] = [];
         snapshot.forEach((d) => {
           const item = parseFirestoreOrder(d);
-          if (item.userId === userId && !activeDeleted.has(item.id)) {
+          if (item.userId === userId) {
             orders.push(item);
           }
         });
 
         // Merge with local storage if any
+        const activeDeleted = getDeletedOrderIds();
         const local = orderService.getLocalOrders().filter(o => o.userId === userId && !activeDeleted.has(o.id));
         const combinedMap = new Map<string, ESimOrder>();
         orders.forEach(o => combinedMap.set(o.id, o));
         local.forEach(o => {
-          if (!combinedMap.has(o.id) && !activeDeleted.has(o.id)) {
+          if (!combinedMap.has(o.id)) {
             combinedMap.set(o.id, o);
           }
         });
@@ -245,20 +285,19 @@ export const orderService = {
 
     try {
       unsubscribeFirestore = onSnapshot(collection(db, COLLECTION_NAME), (snapshot) => {
-        const activeDeleted = getDeletedOrderIds();
         const firestoreOrders: ESimOrder[] = [];
         snapshot.forEach((d) => {
           const item = parseFirestoreOrder(d);
-          if (!activeDeleted.has(item.id)) {
-            firestoreOrders.push(item);
-          }
+          // Always include valid documents from Firestore
+          firestoreOrders.push(item);
         });
 
+        const activeDeleted = getDeletedOrderIds();
         const local = orderService.getLocalOrders().filter(o => !activeDeleted.has(o.id));
         const combinedMap = new Map<string, ESimOrder>();
         firestoreOrders.forEach(o => combinedMap.set(o.id, o));
         local.forEach(o => {
-          if (!combinedMap.has(o.id) && !activeDeleted.has(o.id)) {
+          if (!combinedMap.has(o.id)) {
             combinedMap.set(o.id, o);
           }
         });

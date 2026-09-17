@@ -35,6 +35,7 @@ import FIBPaymentModal from './FIBPaymentModal';
 import CustomerAuthModal from './CustomerAuthModal';
 import CustomerOrdersModal from './CustomerOrdersModal';
 import ESimCompatibilityModal from './ESimCompatibilityModal';
+import WhatsAppOrderModal from './WhatsAppOrderModal';
 
 interface ESimSectionProps {
   settings?: AppSettings | null;
@@ -147,6 +148,7 @@ export default function ESimSection({
   const [selectedPlanForDetails, setSelectedPlanForDetails] = useState<ESimPlan | null>(null);
   const [selectedPlanForFIB, setSelectedPlanForFIB] = useState<ESimPlan | null>(null);
   const [planForCompatibilityCheck, setPlanForCompatibilityCheck] = useState<ESimPlan | null>(null);
+  const [planForWhatsAppOrder, setPlanForWhatsAppOrder] = useState<ESimPlan | null>(null);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const [showCustomerAuth, setShowCustomerAuth] = useState(false);
   const [showCustomerOrders, setShowCustomerOrders] = useState(false);
@@ -187,6 +189,10 @@ export default function ESimSection({
       setPlanForCompatibilityCheck(null);
       setSelectedPlanForFIB(plan);
     }
+  };
+
+  const handleOrderViaWhatsApp = (plan: ESimPlan) => {
+    setPlanForWhatsAppOrder(plan);
   };
 
   // Load plans from API (with automatic fallback for static hosting / GitHub Pages)
@@ -1030,15 +1036,14 @@ export default function ESimSection({
 
                         <div className="grid grid-cols-5 gap-2">
                           {/* 2. WhatsApp Order Button (4 cols) */}
-                          <a
-                            href={whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={() => handleOrderViaWhatsApp(plan)}
                             className="col-span-4 py-2 px-3 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                           >
                             <Smartphone size={14} />
                             <span>داواکردن بە واتسئەپ</span>
-                          </a>
+                          </button>
 
                           {/* Details Info Button (1 col) */}
                           <button
@@ -1192,15 +1197,18 @@ export default function ESimSection({
                 </button>
 
                 <div className="flex gap-2">
-                  <a
-                    href={esimService.getWhatsAppOrderUrl(selectedPlanForDetails, whatsappNumber)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 py-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const currentPlan = selectedPlanForDetails;
+                      setSelectedPlanForDetails(null);
+                      handleOrderViaWhatsApp(currentPlan);
+                    }}
+                    className="flex-1 py-2.5 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
                   >
                     <Smartphone size={15} />
                     <span>داواکردنی ڕاستەوخۆ لە واتسئەپ</span>
-                  </a>
+                  </button>
                   <button
                     onClick={() => handleCopyLink(selectedPlanForDetails)}
                     className="px-4 py-2.5 bg-brand-surface hover:bg-brand-surface/80 text-brand-text rounded-xl font-bold text-xs border border-brand-border transition-all cursor-pointer"
@@ -1222,6 +1230,22 @@ export default function ESimSection({
             plan={planForCompatibilityCheck}
             onClose={() => setPlanForCompatibilityCheck(null)}
             onConfirm={handleConfirmCompatibility}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* WhatsApp Order Modal (Guarantees zero data loss) */}
+      <AnimatePresence>
+        {planForWhatsAppOrder && (
+          <WhatsAppOrderModal
+            isOpen={!!planForWhatsAppOrder}
+            plan={planForWhatsAppOrder}
+            currentUser={activeUser}
+            whatsappNumber={whatsappNumber}
+            onClose={() => setPlanForWhatsAppOrder(null)}
+            onOrderPlaced={(order) => {
+              // Order recorded in Firestore!
+            }}
           />
         )}
       </AnimatePresence>

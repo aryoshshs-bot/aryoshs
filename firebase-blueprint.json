@@ -118,6 +118,25 @@
         "description": { "type": "string" }
       },
       "required": ["id", "code", "discountPercentage", "isActive", "createdAt"]
+    },
+    "EmployeeVerification": {
+      "title": "Employee Verification",
+      "description": "Official employee verification credentials for Coach Travel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "fullName": { "type": "string" },
+        "roleTitle": { "type": "string" },
+        "department": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "issuedDate": { "type": "number" },
+        "notes": { "type": "string" },
+        "verifiedBy": { "type": "string" }
+      },
+      "required": ["id", "code", "fullName", "status", "issuedDate"]
     }
   },
   "firestore": {
@@ -140,6 +159,10 @@
     "/esim_vouchers/{voucherId}": {
       "schema": "ESimVoucher",
       "description": "Discount voucher codes for eSIM packages."
+    },
+    "/employees/{employeeId}": {
+      "schema": "EmployeeVerification",
+      "description": "Official employee verifications issued by Coach Travel management."
     }
   }
 }

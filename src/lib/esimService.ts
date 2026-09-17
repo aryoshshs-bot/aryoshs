@@ -450,7 +450,11 @@ export const esimService = {
   /**
    * Generate WhatsApp order link with structured booking message
    */
-  getWhatsAppOrderUrl(plan: ESimPlan, whatsappNumber: string = '9647703330200'): string {
+  getWhatsAppOrderUrl(
+    plan: ESimPlan, 
+    whatsappNumber: string = '9647703330200',
+    orderDetails?: { referenceCode?: string; customerName?: string; customerPhone?: string }
+  ): string {
     let cleanNumber = whatsappNumber.replace(/[^0-9]/g, '');
     // If entered as local Iraqi mobile number like 07703330200 or 7703330200, format with 964 prefix
     if (cleanNumber.startsWith('0770') || cleanNumber.startsWith('0750') || cleanNumber.startsWith('0780')) {
@@ -464,7 +468,11 @@ export const esimService = {
       ? `📍 پاکێجی فرە-وڵات / ناوچەیی: ${countryNameKu} (${plan.country})${plan.countriesIncluded?.length ? ` - [${plan.countriesIncluded.length} وڵات دەگرێتەوە]` : ''}`
       : `📍 وڵات: ${countryNameKu} (${plan.country})`;
 
-    const message = `سڵاو کۆچ تراڤڵ، دەمەوێت سیمکارتی نێودەوڵەتی (eSIM) داوا بکەم:
+    const refLine = orderDetails?.referenceCode ? `\n📌 کۆدی داواکاری (Reference Code): ${orderDetails.referenceCode}` : '';
+    const userLine = orderDetails?.customerName ? `\n👤 ناوی کڕیار: ${orderDetails.customerName}` : '';
+    const phoneLine = orderDetails?.customerPhone ? `\n📱 ژمارەی مۆبایل: ${orderDetails.customerPhone}` : '';
+
+    const message = `سڵاو کۆچ تراڤڵ، دەمەوێت سیمکارتی نێودەوڵەتی (eSIM) داوا بکەم:${refLine}${userLine}${phoneLine}
 ${locationLine}
 📶 قەبارەی ئینتەرنێت: ${plan.data} ${plan.dataUnit}
 ⏳ ماوە: ${plan.days} ڕۆژ

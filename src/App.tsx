@@ -16,6 +16,7 @@ import AdminPortal from './components/AdminPortal';
 import LoginCard from './components/LoginCard';
 import PDFViewer from './components/PDFViewer';
 import ESimSection from './components/ESimSection';
+import EmployeeVerificationPage from './components/EmployeeVerificationPage';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { packageService } from './lib/packageService';
@@ -146,6 +147,11 @@ function MainContent() {
         <Route path="/p/:id" element={
           <PackageRouter pdfs={pdfs} isLoading={isLoading} />
         } />
+
+        <Route path="/verify-employee/:code" element={<EmployeeVerificationPage />} />
+        <Route path="/verify-employee" element={<EmployeeVerificationPage />} />
+        <Route path="/verify/:code" element={<EmployeeVerificationPage />} />
+        <Route path="/verify" element={<EmployeeVerificationPage />} />
 
         <Route path="/login" element={
           <div className="relative">

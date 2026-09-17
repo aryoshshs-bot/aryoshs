@@ -35,9 +35,8 @@ service cloud.firestore {
     match /customer_users/{userId} {
       // Readable for login validation and user profile display
       allow read: if true;
-      // Allow registration with phone and password
-      allow create: if request.resource.data.phoneNumber is string 
-                   && request.resource.data.password is string;
+      // Allow registration with phone number
+      allow create: if request.resource.data.phoneNumber is string;
       // Allow user profile updates and deletion
       allow update, delete: if true;
     }
@@ -47,6 +46,14 @@ service cloud.firestore {
       // Readable by customers during checkout validation
       allow read: if true;
       // Manageable by admin portal (create, update percentage, toggle, delete)
+      allow write: if true;
+    }
+
+    // 6. Official Employee Verifications
+    match /employees/{employeeId} {
+      // Publicly readable so anyone visiting the link can verify the employee
+      allow read: if true;
+      // Manageable by admin portal
       allow write: if true;
     }
   }

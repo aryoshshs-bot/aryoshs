@@ -52,7 +52,9 @@ import {
   UserPlus,
   PhoneCall,
   MessageCircle,
-  Ticket
+  Ticket,
+  CreditCard,
+  Info
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings, Panel, ESimOrder, CustomerUser } from '../types';
@@ -60,6 +62,7 @@ import { packageService } from '../lib/packageService';
 import { orderService } from '../lib/orderService';
 import { customerAuthService, normalizePhoneNumber, formatPhoneForDisplay } from '../lib/customerAuthService';
 import AdminVouchersTab from './AdminVouchersTab';
+import AdminEmployeesTab from './AdminEmployeesTab';
 
 interface AdminPortalProps {
   onLogout: () => void;
@@ -72,7 +75,7 @@ interface AdminPortalProps {
 }
 
 export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView, settings, onUpdateSettings }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'vouchers' | 'fib_settings' | 'panels'>('packages');
+  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'vouchers' | 'fib_settings' | 'panels' | 'employees'>('packages');
   const [isUploading, setIsUploading] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
@@ -950,6 +953,24 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 </span>
               </li>
 
+              {/* Employee Verification Tab */}
+              <li 
+                onClick={() => setActiveTab('employees')}
+                className={`px-3 py-3 md:px-5 md:py-3.5 rounded-xl cursor-pointer flex items-center justify-between gap-4 text-sm font-bold uppercase tracking-wide transition-all relative ${
+                  activeTab === 'employees'
+                    ? 'bg-[#1B402B] border border-[#D4AF37]/40 text-[#F5DF97] shadow-sm'
+                    : 'text-emerald-100/80 hover:bg-[#1B402B]/60 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center justify-center md:justify-start gap-4">
+                  <ShieldCheck size={20} className="md:w-5 md:h-5 text-[#D4AF37]" />
+                  <span className="hidden md:block">سەلماندنی کارمەند</span>
+                </div>
+                <span className="bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#F5DF97] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 hidden md:inline-block">
+                  نوێ
+                </span>
+              </li>
+
               {/* FIB Settings & QR Tab */}
               <li 
                 onClick={() => setActiveTab('fib_settings')}
@@ -1326,25 +1347,31 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                                 )}
                               </button>
 
-                              {/* Receipt Thumbnail */}
-                              <div 
-                                onClick={() => setSelectedReceiptUrl(order.receiptUrl)}
-                                className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden border border-gray-300 shrink-0 cursor-pointer relative group flex items-center justify-center"
-                                title="کرتە بکە بۆ بینینی پسوولە بە گەورەیی"
-                              >
-                                {order.receiptUrl ? (
+                              {/* Receipt / Source Thumbnail */}
+                              {order.receiptUrl ? (
+                                <div 
+                                  onClick={() => setSelectedReceiptUrl(order.receiptUrl)}
+                                  className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden border border-gray-300 shrink-0 cursor-pointer relative group flex items-center justify-center"
+                                  title="کرتە بکە بۆ بینینی پسوولە بە گەورەیی"
+                                >
                                   <img
                                     src={order.receiptUrl}
                                     alt="Receipt"
                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                   />
-                                ) : (
-                                  <FileText size={24} className="text-gray-400" />
-                                )}
-                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                                  <Eye size={18} />
+                                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                    <Eye size={18} />
+                                  </div>
                                 </div>
-                              </div>
+                              ) : (
+                                <div 
+                                  className="w-20 h-20 bg-emerald-50 rounded-xl border border-emerald-200 shrink-0 flex flex-col items-center justify-center text-[#25D366] text-center p-1"
+                                  title="داواکاری واتسئەپ"
+                                >
+                                  <Smartphone size={24} />
+                                  <span className="text-[10px] font-black text-emerald-800 mt-1">واتسئەپ</span>
+                                </div>
+                              )}
 
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2 flex-wrap">
@@ -1362,6 +1389,17 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
 
                                   <span className="font-extrabold text-sm text-[#0F2218]">{order.userName}</span>
                                   <span className="text-xs text-gray-500 font-mono" dir="ltr">{order.userPhone}</span>
+
+                                  {/* Channel Pill (WhatsApp vs FIB) */}
+                                  {order.paymentMethod === 'whatsapp' || !order.receiptUrl ? (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
+                                      <Smartphone size={12} className="text-[#25D366]" /> داواکاری واتسئەپ
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold">
+                                      <CreditCard size={12} className="text-[#D4AF37]" /> پارەدانی FIB
+                                    </span>
+                                  )}
 
                                   {/* Status Pill */}
                                   {order.status === 'approved' && (
@@ -1393,6 +1431,12 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                                   </span>
                                 </div>
 
+                                {order.adminNotes && (
+                                  <div className="text-xs text-emerald-900 bg-emerald-50 p-2 rounded-lg border border-emerald-200 mt-1">
+                                    <strong>تێبینی:</strong> {order.adminNotes}
+                                  </div>
+                                )}
+
                                 {order.declineReason && (
                                   <div className="text-xs text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200 mt-1">
                                     <strong>هۆکاری ڕەتکردنەوە:</strong> {order.declineReason}
@@ -1403,15 +1447,30 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
 
                             {/* Actions */}
                             <div className="flex items-center gap-2 self-end lg:self-center">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedReceiptUrl(order.receiptUrl)}
-                                className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                                title="بینینی پسوولە"
-                              >
-                                <Eye size={14} />
-                                <span className="hidden sm:inline">پسوولە</span>
-                              </button>
+                              {order.userPhone && (
+                                <a
+                                  href={`https://wa.me/${order.userPhone.replace(/\D/g, '').startsWith('0') ? '964' + order.userPhone.replace(/\D/g, '').substring(1) : order.userPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`سڵاو بەڕێز ${order.userName}، پەیوەست بە داواکارییە فەرمییەکەت بۆ eSIM بە کۆدی (${order.referenceCode})...`)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-3 py-2 bg-[#25D366] hover:bg-[#1EBE5D] text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                                  title="گفتوگۆ لەگەڵ کڕیار لە واتسئەپ"
+                                >
+                                  <Smartphone size={14} />
+                                  <span className="hidden sm:inline">واتسئەپ</span>
+                                </a>
+                              )}
+
+                              {order.receiptUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedReceiptUrl(order.receiptUrl)}
+                                  className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                                  title="بینینی پسوولە"
+                                >
+                                  <Eye size={14} />
+                                  <span className="hidden sm:inline">پسوولە</span>
+                                </button>
+                              )}
 
                               {order.status !== 'approved' && (
                                 <button
@@ -1753,6 +1812,11 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             {/* VIEW: VOUCHERS & PROMOS MANAGEMENT */}
             {activeTab === 'vouchers' && (
               <AdminVouchersTab />
+            )}
+
+            {/* VIEW: EMPLOYEE VERIFICATION MANAGEMENT */}
+            {activeTab === 'employees' && (
+              <AdminEmployeesTab />
             )}
 
             {/* VIEW 2: FIB PAYMENT & QR SETTINGS */}
