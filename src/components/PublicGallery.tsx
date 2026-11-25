@@ -86,7 +86,7 @@ const PanelSection: React.FC<PanelSectionProps> = ({ tag, title, text, color, ic
   return (
     <section 
       id={`panel-${tag}`}
-      className="relative py-12 md:py-24 px-6 md:px-12 overflow-hidden border-b transition-all duration-500 scroll-mt-24"
+      className="relative py-10 sm:py-14 md:py-24 px-4 sm:px-6 md:px-12 overflow-hidden border-b transition-all duration-500 scroll-mt-28"
       style={{ 
         background: `linear-gradient(145deg, ${brandColor}12, ${brandColor}05)`,
         borderColor: `${brandColor}18`
@@ -195,31 +195,32 @@ const PanelSection: React.FC<PanelSectionProps> = ({ tag, title, text, color, ic
                   {pdf.title}
                 </h3>
 
-                <div className="mt-auto w-full flex flex-col sm:flex-row gap-3 pt-2">
+                <div className="mt-auto w-full flex flex-row gap-2.5 pt-2">
                   <button 
                     onClick={() => onView(pdf)}
-                    className="flex-1 py-3 px-5 rounded-xl text-white font-bold text-xs md:text-sm uppercase tracking-wider transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                    className="flex-1 min-h-[44px] py-2.5 px-4 sm:px-5 rounded-xl text-white font-bold text-xs md:text-sm uppercase tracking-wider transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer shadow-md whitespace-nowrap"
                     style={{ 
                       backgroundColor: brandColor,
                       boxShadow: `0 4px 14px ${brandColor}25`
                     }}
                   >
                     <Eye size={16} />
-                    ببینە و دایبگرە
+                    <span>ببینە و دایبگرە</span>
                   </button>
                   <button
                     onClick={() => handleCopyLink(pdf.id)}
-                    className="py-3 px-4 rounded-xl bg-brand-surface border border-brand-border hover:bg-brand-border/45 hover:border-brand-accent/20 text-brand-text font-bold text-xs md:text-sm transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                    aria-label="کۆپی لینک"
+                    className="min-h-[44px] py-2.5 px-3.5 sm:px-4 rounded-xl bg-brand-surface border border-brand-border hover:bg-brand-border/45 hover:border-brand-accent/20 text-brand-text font-bold text-xs md:text-sm transition-all duration-200 active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     {copiedId === pdf.id ? (
                       <>
                         <Check size={16} className="text-emerald-500" />
-                        <span className="text-emerald-600">کۆپی کرا!</span>
+                        <span className="text-emerald-600 hidden sm:inline">کۆپی کرا!</span>
                       </>
                     ) : (
                       <>
                         <LinkIcon size={16} className="text-brand-accent" />
-                        <span>کۆپی لینک</span>
+                        <span className="hidden sm:inline">کۆپی لینک</span>
                       </>
                     )}
                   </button>
@@ -332,128 +333,161 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
   });
 
   return (
-    <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white" dir="rtl">
+    <div className="min-h-screen overflow-x-clip bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white" dir="rtl">
       
-      {/* Modern High-contrast Navigation Header */}
-      <nav className="fixed top-0 w-full bg-[#122E1F]/95 backdrop-blur-md py-3 md:py-3.5 z-40 border-b border-[#D4AF37]/30 flex justify-between items-center px-4 md:px-16 shadow-lg">
-        <div className="flex items-center gap-3 md:gap-4">
-          <img 
-            src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
-            alt="لوگۆی کۆچ تراڤڵ" 
-            className="h-9 md:h-12 w-auto object-contain transition-all hover:scale-105 filter drop-shadow cursor-pointer"
+      {/* Modern High-contrast Responsive Navigation Header */}
+      <nav className="fixed top-0 inset-x-0 bg-[#122E1F]/95 backdrop-blur-md z-40 border-b border-[#D4AF37]/30 shadow-lg">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-12 py-2.5 md:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Brand Lockup */}
+          <div
+            className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 shrink cursor-pointer"
             onClick={() => setActiveTab('packages')}
-            referrerPolicy="no-referrer"
-          />
-          <div className="flex flex-col border-r border-[#D4AF37]/40 pr-3 md:pr-4 cursor-pointer" onClick={() => setActiveTab('packages')}>
-            <span className="font-sans text-base md:text-xl leading-none text-white font-extrabold tracking-tight">کۆچ تراڤڵ</span>
-            <span className="text-[8px] md:text-[9px] text-[#D4AF37] font-bold tracking-widest mt-0.5 uppercase">COACH TRAVEL CO.</span>
-          </div>
-        </div>
-
-        {/* Central Switch Tabs: Packages vs eSIM */}
-        <div className="flex items-center gap-1 bg-[#0d2217]/90 p-1 rounded-xl border border-[#D4AF37]/30 shadow-inner">
-          <button 
-            onClick={() => setActiveTab('packages')}
-            className={`px-3 md:px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'packages'
-                ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
-                : 'text-emerald-100/90 hover:text-white'
-            }`}
           >
-            <Plane size={14} className={activeTab === 'packages' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
-            <span>پاکێجەکان</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('esim')}
-            className={`px-3 md:px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'esim'
-                ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
-                : 'text-emerald-100/90 hover:text-white'
-            }`}
-          >
-            <Wifi size={14} className={activeTab === 'esim' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
-            <span>سیمکارتی eSIM</span>
-            <span className="bg-[#122E1F] text-[#F5DF97] text-[9px] font-black px-1.5 py-0.2 rounded border border-[#D4AF37]/40 hidden sm:inline-block">نوێ</span>
-          </button>
-        </div>
-        
-        <div className="flex items-center gap-2 md:gap-3">
-          <div className="hidden xl:flex items-center gap-2 bg-[#1B402B] border border-[#D4AF37]/30 px-3 py-1.5 rounded-full text-xs font-bold text-[#F5DF97]">
-            <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
-            <span>سیستەم چالاکە</span>
-          </div>
-
-          {/* Customer Sign In / Account Portal Button (Next to Admin) */}
-          {currentUser ? (
-            <div className="relative">
-              <button
-                onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-2 md:py-2.5 bg-[#1B402B] hover:bg-[#245238] text-[#F5DF97] border border-[#D4AF37]/40 rounded-xl text-xs font-extrabold transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
-              >
-                <div className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#0d2217] flex items-center justify-center font-black text-[10px]">
-                  <User size={12} />
-                </div>
-                <span className="max-w-[100px] md:max-w-[130px] truncate">{currentUser.fullName || currentUser.phoneNumber}</span>
-                <ChevronDown size={14} className="text-[#D4AF37] opacity-80" />
-              </button>
-
-              {/* User Dropdown */}
-              <AnimatePresence>
-                {showUserMenu && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                    className="absolute left-0 mt-2 w-56 bg-[#122E1F] border border-[#D4AF37]/40 rounded-2xl p-2 shadow-2xl z-50 text-right backdrop-blur-xl"
-                  >
-                    <div className="p-2.5 border-b border-[#D4AF37]/20 mb-1">
-                      <div className="text-xs font-extrabold text-white truncate">{currentUser.fullName}</div>
-                      <div className="text-[10px] text-emerald-100/60 font-mono mt-0.5" dir="ltr">{currentUser.phoneNumber}</div>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        setShowOrdersModal(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-extrabold text-[#F5DF97] hover:bg-[#1B402B] rounded-xl transition-colors cursor-pointer text-right"
-                    >
-                      <ShoppingBag size={15} className="text-[#D4AF37]" />
-                      <span>داواکارییەکانم (eSIM Orders)</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        customerAuthService.signOut();
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer text-right mt-1"
-                    >
-                      <LogOut size={15} className="text-rose-400" />
-                      <span>دەرچوون لە هەژمار</span>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            <img 
+              src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
+              alt="لوگۆی کۆچ تراڤڵ" 
+              className="h-8 sm:h-10 md:h-11 w-auto object-contain transition-all hover:scale-105 filter drop-shadow shrink-0"
+              referrerPolicy="no-referrer"
+            />
+            <div className="flex flex-col border-r border-[#D4AF37]/40 pr-2.5 sm:pr-3.5 min-w-0">
+              <span className="font-sans text-sm sm:text-lg md:text-xl leading-tight text-white font-extrabold tracking-tight whitespace-nowrap">
+                کۆچ تراڤڵ
+              </span>
+              <span className="hidden sm:block text-[8px] md:text-[9px] text-[#D4AF37] font-bold tracking-widest mt-0.5 uppercase whitespace-nowrap">
+                COACH TRAVEL CO.
+              </span>
             </div>
-          ) : (
-            <button 
-              onClick={() => setShowAuthModal(true)}
-              className="px-3 md:px-4 py-2 md:py-2.5 bg-white/10 hover:bg-[#D4AF37]/20 text-[#F5DF97] hover:text-white border border-[#D4AF37]/40 text-xs font-extrabold tracking-wide rounded-xl transition-all duration-300 active:scale-95 shadow-sm cursor-pointer whitespace-nowrap flex items-center gap-1.5"
-            >
-              <LogIn size={14} className="text-[#D4AF37]" />
-              <span>چوونەژوورەوە</span>
-            </button>
-          )}
+          </div>
 
-          {/* Admin Button */}
-          <button 
-            onClick={onAdminClick}
-            className="px-3.5 md:px-5 py-2 md:py-2.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-xs font-bold tracking-wider rounded-xl transition-all duration-300 active:scale-95 shadow-md cursor-pointer whitespace-nowrap"
-          >
-            ئەدمین
-          </button>
+          {/* Desktop Switch Tabs: Packages vs eSIM */}
+          <div className="hidden lg:flex items-center gap-1 bg-[#0d2217]/90 p-1 rounded-xl border border-[#D4AF37]/30 shadow-inner shrink-0">
+            <button 
+              onClick={() => setActiveTab('packages')}
+              className={`px-4 py-2 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'packages'
+                  ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                  : 'text-emerald-100/90 hover:text-white'
+              }`}
+            >
+              <Plane size={14} className={activeTab === 'packages' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <span>پاکێجەکان</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('esim')}
+              className={`px-4 py-2 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'esim'
+                  ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                  : 'text-emerald-100/90 hover:text-white'
+              }`}
+            >
+              <Wifi size={14} className={activeTab === 'esim' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <span>سیمکارتی eSIM</span>
+              <span className="bg-[#122E1F] text-[#F5DF97] text-[9px] font-black px-1.5 py-0.5 rounded border border-[#D4AF37]/40">نوێ</span>
+            </button>
+          </div>
+          
+          {/* Right Actions: Customer Auth + Admin */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {currentUser ? (
+              <div className="relative">
+                <button
+                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="flex items-center gap-1.5 sm:gap-2 min-h-[40px] px-2.5 sm:px-3.5 py-1.5 bg-[#1B402B] hover:bg-[#245238] text-[#F5DF97] border border-[#D4AF37]/40 rounded-xl text-xs font-extrabold transition-all shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
+                >
+                  <div className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#0d2217] flex items-center justify-center font-black text-[10px] shrink-0">
+                    <User size={12} />
+                  </div>
+                  <span className="max-w-[72px] sm:max-w-[120px] truncate">{currentUser.fullName || currentUser.phoneNumber}</span>
+                  <ChevronDown size={14} className="text-[#D4AF37] opacity-80 shrink-0" />
+                </button>
+
+                {/* User Dropdown */}
+                <AnimatePresence>
+                  {showUserMenu && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                      className="absolute left-0 mt-2 w-56 bg-[#122E1F] border border-[#D4AF37]/40 rounded-2xl p-2 shadow-2xl z-50 text-right backdrop-blur-xl"
+                    >
+                      <div className="p-2.5 border-b border-[#D4AF37]/20 mb-1">
+                        <div className="text-xs font-extrabold text-white truncate">{currentUser.fullName}</div>
+                        <div className="text-[10px] text-emerald-100/60 font-mono mt-0.5" dir="ltr">{currentUser.phoneNumber}</div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          setShowOrdersModal(true);
+                        }}
+                        className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2 text-xs font-extrabold text-[#F5DF97] hover:bg-[#1B402B] rounded-xl transition-colors cursor-pointer text-right"
+                      >
+                        <ShoppingBag size={15} className="text-[#D4AF37]" />
+                        <span>داواکارییەکانم (eSIM Orders)</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          customerAuthService.signOut();
+                        }}
+                        className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer text-right mt-1"
+                      >
+                        <LogOut size={15} className="text-rose-400" />
+                        <span>دەرچوون لە هەژمار</span>
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <button 
+                onClick={() => setShowAuthModal(true)}
+                className="min-h-[40px] px-2.5 sm:px-3.5 py-1.5 bg-white/10 hover:bg-[#D4AF37]/20 text-[#F5DF97] hover:text-white border border-[#D4AF37]/40 text-[11px] sm:text-xs font-extrabold tracking-wide rounded-xl transition-all duration-200 active:scale-95 shadow-sm cursor-pointer whitespace-nowrap flex items-center gap-1.5"
+              >
+                <LogIn size={14} className="text-[#D4AF37] shrink-0" />
+                <span>چوونەژوورەوە</span>
+              </button>
+            )}
+
+            {/* Admin Button */}
+            <button 
+              onClick={onAdminClick}
+              className="min-h-[40px] px-3 sm:px-4 py-1.5 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] text-[11px] sm:text-xs font-bold tracking-wider rounded-xl transition-all duration-200 active:scale-95 shadow-md cursor-pointer whitespace-nowrap"
+            >
+              ئەدمین
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile / Tablet Compact Segmented Tab Switcher */}
+        <div className="lg:hidden border-t border-[#D4AF37]/20 bg-[#0d2217]/80 px-3.5 py-1.5">
+          <div className="grid grid-cols-2 gap-1.5 max-w-md mx-auto">
+            <button 
+              onClick={() => setActiveTab('packages')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'packages'
+                  ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                  : 'text-emerald-100/85 hover:text-white bg-white/5'
+              }`}
+            >
+              <Plane size={14} className={activeTab === 'packages' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <span>پاکێجەکان</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('esim')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'esim'
+                  ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                  : 'text-emerald-100/85 hover:text-white bg-white/5'
+              }`}
+            >
+              <Wifi size={14} className={activeTab === 'esim' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <span>سیمکارتی eSIM</span>
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -463,7 +497,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       ) : (
         <>
           {/* Hero Header Presentation */}
-          <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#122E1F] via-[#1B402B] to-brand-bg text-white border-b border-[#D4AF37]/20">
+          <section className="relative pt-32 pb-12 sm:pt-36 sm:pb-16 lg:pt-32 lg:pb-24 px-4 sm:px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#122E1F] via-[#1B402B] to-brand-bg text-white border-b border-[#D4AF37]/20">
             {/* Abstract background flight paths */}
             <div className="absolute top-1/4 left-10 text-[#D4AF37]/10 rotate-45 pointer-events-none hidden md:block">
               <Plane size={350} />
@@ -498,14 +532,14 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
-            className="w-full coach-banner-bg text-white relative overflow-hidden rounded-2xl shadow-2xl border-2 border-[#D4AF37] my-4 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6"
+            className="w-full coach-banner-bg text-white relative overflow-hidden rounded-2xl shadow-2xl border-2 border-[#D4AF37] my-3 sm:my-4 p-4 sm:p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6"
           >
             {/* Gold flight curves decoration */}
             <div className="absolute -bottom-10 left-0 right-0 h-16 border-t-2 border-b-2 border-[#D4AF37]/30 rounded-[100%] pointer-events-none" />
 
             {/* Left: Official Coach Travel Logo */}
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="relative w-16 h-16 md:w-20 md:h-20 flex items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#0d2217] shadow-xl shrink-0 p-2 overflow-hidden">
+            <div className="flex items-center gap-3 sm:gap-4 relative z-10">
+              <div className="relative w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 flex items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#0d2217] shadow-xl shrink-0 p-2 overflow-hidden">
                 <img 
                   src="https://coachtravel-co.com/php_assets/uploads/2020/02/Coach-travel-logo-01-e1591777144725.png" 
                   alt="Coach Travel Logo" 
@@ -514,21 +548,21 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                 />
               </div>
               <div className="flex flex-col text-right">
-                <span className="text-sm text-[#D4AF37] font-bold tracking-widest uppercase">COACH TRAVEL CO.</span>
-                <span className="text-xs text-emerald-100/80 font-medium">کۆمپانیای گەشتیاری نێودەوڵەتی</span>
+                <span className="text-xs sm:text-sm text-[#D4AF37] font-bold tracking-widest uppercase">COACH TRAVEL CO.</span>
+                <span className="text-[11px] sm:text-xs text-emerald-100/80 font-medium">کۆمپانیای گەشتیاری نێودەوڵەتی</span>
               </div>
             </div>
 
             {/* Center: "Coach Travel" in elegant script / serif font */}
             <div className="text-center relative z-10">
-              <h2 className="font-serif italic text-3xl sm:text-4xl md:text-5xl font-bold tracking-wide text-white drop-shadow-[0_2px_12px_rgba(212,175,55,0.4)]">
+              <h2 className="font-serif italic text-2xl sm:text-4xl md:text-5xl font-bold tracking-wide text-white drop-shadow-[0_2px_12px_rgba(212,175,55,0.4)]">
                 Coach Travel
               </h2>
             </div>
 
             {/* Right: Kurdish calligraphy title */}
             <div className="text-center md:text-left relative z-10">
-              <h3 className="font-sans font-bold text-2xl md:text-3xl text-[#F5DF97] leading-snug drop-shadow">
+              <h3 className="font-sans font-bold text-xl sm:text-2xl md:text-3xl text-[#F5DF97] leading-snug drop-shadow">
                 کۆمپانیای کۆچ تراڤڵ
               </h3>
               <p className="text-xs md:text-sm text-[#D4AF37] font-bold tracking-wide">
@@ -541,7 +575,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
-            className="text-emerald-100/90 text-sm sm:text-base md:text-lg max-w-2xl font-medium leading-relaxed my-6"
+            className="text-emerald-100/90 text-xs sm:text-base md:text-lg max-w-2xl font-medium leading-relaxed my-4 sm:my-6 px-1"
           >
             لەم پلاتفۆرمەدا دەتوانیت سەرجەم پرۆگرام و پاکێجە گەشتیارییەکانی کۆمپانیای کۆچ تراڤڵ لە فۆرماتی PDF ببینی و دایبگریت بۆ گەشتە نێودەوڵەتی و ناوخۆییەکان.
           </motion.p>
@@ -551,40 +585,41 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
-            className="w-full max-w-3xl bg-white text-brand-text border-2 border-[#D4AF37]/40 rounded-2xl p-4 md:p-5 shadow-2xl flex flex-col gap-4 text-right"
+            className="w-full max-w-3xl bg-white text-brand-text border-2 border-[#D4AF37]/40 rounded-2xl p-3.5 sm:p-4 md:p-5 shadow-2xl flex flex-col gap-3.5 sm:gap-4 text-right"
           >
             {/* Search Input Box */}
             <div className="relative w-full">
-              <span className="absolute inset-y-0 right-0 pr-4 flex items-center text-brand-muted pointer-events-none">
-                <Search size={20} />
+              <span className="absolute inset-y-0 right-0 pr-3.5 sm:pr-4 flex items-center text-brand-muted pointer-events-none">
+                <Search size={19} />
               </span>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="گەڕان بکە بۆ ناوی پاکێج، وڵات یان شوێنی گەشت..."
-                className="w-full bg-brand-surface border border-brand-border/80 focus:border-brand-accent rounded-xl py-3.5 pr-12 pl-12 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-accent/10 transition-all text-brand-text placeholder:text-brand-muted/45 text-right font-sans"
+                className="w-full bg-brand-surface border border-brand-border/80 focus:border-brand-accent rounded-xl py-3 sm:py-3.5 pr-11 sm:pr-12 pl-11 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-accent/10 transition-all text-brand-text placeholder:text-brand-muted/50 text-right font-sans"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute inset-y-0 left-0 pl-4 flex items-center text-brand-muted hover:text-brand-accent transition-colors"
+                  aria-label="سڕینەوەی گەڕان"
+                  className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-brand-muted hover:text-brand-accent transition-colors"
                 >
                   <X size={18} />
                 </button>
               )}
             </div>
 
-            {/* Quick Filter Category Pills */}
+            {/* Quick Filter Category Bar - Horizontal swipe on mobile, wrap on sm+ */}
             <div className="flex flex-col gap-2">
               <span className="text-[11px] text-brand-muted font-bold flex items-center gap-1.5 opacity-80 mr-1">
                 <Layers size={12} className="text-brand-accent" />
                 پۆلێنە گەشتیارییەکان :
               </span>
-              <div className="flex flex-wrap gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-1 px-1">
                 <button
                   onClick={() => handleCategorySelect('all')}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
+                  className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border whitespace-nowrap shrink-0 ${
                     selectedCategory === 'all'
                       ? 'bg-brand-text text-white border-brand-text shadow-sm'
                       : 'bg-brand-surface text-brand-text border-brand-border hover:bg-brand-surface/90 hover:border-brand-muted/30'
@@ -596,7 +631,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                 {pdfList.some(p => p.isEidPackage) && (
                   <button
                     onClick={() => handleCategorySelect('special-offers')}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border flex items-center gap-1.5 ${
+                    className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                       selectedCategory === 'special-offers'
                         ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                         : 'bg-amber-50 text-amber-700 border-amber-100 hover:bg-amber-100'
@@ -613,7 +648,7 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
                     <button
                       key={panel.id}
                       onClick={() => handleCategorySelect(panel.tag)}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border ${
+                      className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border whitespace-nowrap shrink-0 ${
                         selectedCategory === panel.tag
                           ? 'bg-brand-accent text-white border-brand-accent shadow-sm'
                           : 'bg-brand-surface text-brand-text border-brand-border hover:bg-brand-surface/90 hover:border-brand-muted/30'
@@ -659,10 +694,10 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       ))}
 
       {/* Main Archive Content Grid/List Section */}
-      <main id="main-packages-section" className="max-w-7xl mx-auto px-6 md:px-12 py-16 md:py-24">
+      <main id="main-packages-section" className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 py-12 sm:py-16 md:py-24 scroll-mt-28">
         
         {/* Archive Title Control */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 pb-6 border-b border-brand-border">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 mb-8 sm:mb-10 pb-5 sm:pb-6 border-b border-brand-border">
            <div className="text-right">
               <h3 className="text-2xl md:text-3xl font-sans font-black text-brand-text">ئەرشیفی سەرجەم پاکێجەکان</h3>
               <p className="text-xs text-brand-muted font-bold mt-2">
@@ -878,8 +913,8 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
       )}
 
       {/* Footer Branding & Social Layout */}
-      <footer className="py-12 md:py-20 px-6 md:px-16 border-t border-brand-border bg-brand-surface">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10">
+      <footer className="py-10 sm:py-12 md:py-20 px-4 sm:px-6 md:px-16 border-t border-brand-border bg-brand-surface">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 sm:gap-10">
            <div className="flex flex-col items-center md:items-start text-center md:text-right">
               <div className="flex items-center gap-3.5 mb-4 justify-center md:justify-start">
                 <img 
@@ -896,21 +931,21 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
               <p className="text-[11px] font-sans font-bold text-brand-muted max-w-sm leading-relaxed">
                 بریکاری فەرمی گەشت و گوزار و فڕینی نێودەوڵەتی، پێشکەشکاری گەشت و دۆکیومێنتی نایاب.
               </p>
-              <p className="text-[9px] font-sans font-medium text-brand-muted/60 uppercase tracking-widest mt-6">
+              <p className="text-[9px] font-sans font-medium text-brand-muted/60 uppercase tracking-widest mt-5 sm:mt-6">
                 مافەکان پارێزراون بۆ کۆمپانیای کۆچ تراڤڵ © ٢٠٢٦
               </p>
             </div>
             
-            <div className="flex gap-16 text-right">
+            <div className="flex gap-10 sm:gap-16 justify-center md:justify-end w-full md:w-auto text-right">
                <div className="flex flex-col gap-2.5">
-                  <span className="text-[10px] font-sans opacity-40 uppercase tracking-wider mb-2 font-bold">گەڕان و گەشت</span>
+                  <span className="text-[10px] font-sans opacity-40 uppercase tracking-wider mb-1 font-bold">گەڕان و گەشت</span>
                   <span onClick={() => handleCategorySelect('all')} className="text-xs text-brand-text hover:text-brand-accent cursor-pointer transition-colors font-bold">هەموو گەشتەکان</span>
                   {pdfList.some(p => p.isEidPackage) && (
                     <span onClick={() => handleCategorySelect('special-offers')} className="text-xs text-brand-text hover:text-brand-accent cursor-pointer transition-colors font-bold">ئۆفەرە تایبەتەکان</span>
                   )}
                </div>
                <div className="flex flex-col gap-2.5">
-                  <span className="text-[10px] font-sans opacity-40 uppercase tracking-wider mb-2 font-bold">یاسایی</span>
+                  <span className="text-[10px] font-sans opacity-40 uppercase tracking-wider mb-1 font-bold">یاسایی</span>
                   <span className="text-xs text-brand-muted hover:text-brand-text cursor-default font-medium">مەرج و یاساکان</span>
                   <span className="text-xs text-brand-muted hover:text-brand-text cursor-default font-medium">پاراستنی زانیارییەکان</span>
                </div>

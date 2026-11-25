@@ -9,7 +9,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, useParams, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useNavigate, useParams, useLocation, Navigate } from 'react-router-dom';
 import { PDFMetadata, AppSettings } from './types';
 import PublicGallery from './components/PublicGallery';
 import AdminPortal from './components/AdminPortal';
@@ -17,6 +17,7 @@ import LoginCard from './components/LoginCard';
 import PDFViewer from './components/PDFViewer';
 import ESimSection from './components/ESimSection';
 import EmployeeVerificationPage from './components/EmployeeVerificationPage';
+import CashbackPopup from './components/CashbackPopup';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { packageService } from './lib/packageService';
@@ -51,7 +52,13 @@ function MainContent() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const location = useLocation();
   const [isAdminMode, setIsAdminMode] = useState(false);
+
+  const showCashbackPopup =
+    location.pathname === '/' ||
+    location.pathname === '/esim' ||
+    location.pathname.startsWith('/panel/');
 
   useEffect(() => {
     const savedMode = sessionStorage.getItem('app_mode');
@@ -181,6 +188,7 @@ function MainContent() {
           )
         } />
       </Routes>
+      {showCashbackPopup && <CashbackPopup />}
     </div>
   );
 }

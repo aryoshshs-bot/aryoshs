@@ -409,10 +409,10 @@ export default function ESimSection({
   };
 
   return (
-    <div className="min-h-screen bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white" dir="rtl">
+    <div className="min-h-screen overflow-x-clip bg-brand-bg text-brand-text font-sans selection:bg-brand-accent selection:text-white" dir="rtl">
       
       {/* eSIM Hero Banner */}
-      <section className="relative pt-24 pb-12 md:pt-32 md:pb-16 px-4 md:px-12 overflow-hidden bg-gradient-to-b from-[#122E1F] via-[#1B402B] to-brand-bg text-white border-b border-[#D4AF37]/20">
+      <section className="relative pt-32 pb-10 sm:pt-36 sm:pb-14 lg:pt-32 lg:pb-16 px-4 sm:px-6 md:px-12 overflow-hidden bg-gradient-to-b from-[#122E1F] via-[#1B402B] to-brand-bg text-white border-b border-[#D4AF37]/20">
         <div className="absolute top-0 left-0 w-96 h-96 bg-[#D4AF37]/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#D4AF37]/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -445,22 +445,22 @@ export default function ESimSection({
             سەرجەم پاکێجەکانی سیمکارتی نێودەوڵەتی ({plans.length > 0 ? `${plans.length.toLocaleString()} پاکێج` : 'هەموو پاکێجەکان'}) لە یەک شوێن. بەبێ گۆڕینی سیمکارت لەڕێگەی کۆدی QR چالاکی بکە.
           </motion.p>
 
-          {/* Action pills: How it works, Customer Orders, Login, Back */}
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
+          {/* Action controls: How it works, Customer Orders, Login, Back */}
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-6 sm:mb-8 w-full max-w-2xl">
             {/* My Orders Button */}
             <button
               onClick={handleOpenOrders}
-              className="px-4 py-2 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] rounded-xl text-xs font-black flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
+              className="min-h-[42px] px-3.5 sm:px-4 py-2 bg-[#D4AF37] hover:bg-[#B28B23] text-[#0d2217] rounded-xl text-xs font-black flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <ShoppingBag size={14} className="text-[#0d2217]" />
-              <span>داواکارییەکانم (eSIM Orders)</span>
+              <span>داواکارییەکانم</span>
             </button>
 
             {/* Customer User Profile or Sign In */}
             {activeUser ? (
-              <div className="flex items-center gap-2 bg-black/30 border border-[#D4AF37]/40 px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#F5DF97]">
+              <div className="min-h-[42px] flex items-center gap-2 bg-black/30 border border-[#D4AF37]/40 px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#F5DF97]">
                 <User size={13} className="text-[#D4AF37]" />
-                <span>{activeUser.fullName || activeUser.phoneNumber}</span>
+                <span className="max-w-[130px] truncate">{activeUser.fullName || activeUser.phoneNumber}</span>
                 <button
                   onClick={() => customerAuthService.signOutCustomer()}
                   className="text-white/60 hover:text-rose-400 text-[10px] pr-1 underline cursor-pointer"
@@ -471,34 +471,34 @@ export default function ESimSection({
             ) : (
               <button
                 onClick={handleOpenAuth}
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/30 rounded-xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+                className="min-h-[42px] px-3.5 sm:px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/30 rounded-xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <User size={14} className="text-[#D4AF37]" />
-                <span>چوونەژوورەوە / دروستکردنی هەژمار</span>
+                <span>چوونەژوورەوە</span>
               </button>
             )}
 
             <button
               onClick={() => setShowHowItWorks(true)}
-              className="px-4 py-2 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] border border-[#D4AF37]/40 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
+              className="min-h-[42px] px-3.5 sm:px-4 py-2 bg-[#122E1F] hover:bg-[#1B402B] text-[#F5DF97] border border-[#D4AF37]/40 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <HelpCircle size={14} className="text-[#D4AF37]" />
-              <span>چۆنێتی چالاککردن و کارکردنی eSIM</span>
+              <span>چۆنێتی کارکردنی eSIM</span>
             </button>
 
             {onBackToPackages && (
               <button
                 onClick={onBackToPackages}
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+                className="min-h-[42px] px-3.5 sm:px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl text-xs font-bold flex items-center gap-2 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <Layers size={14} />
-                <span>گەڕانەوە بۆ پاکێجەکانی گەشت</span>
+                <span>گەڕانەوە بۆ پاکێجەکان</span>
               </button>
             )}
           </div>
 
           {/* Search Bar & Comprehensive Destination Selector */}
-          <div className="w-full max-w-4xl bg-white text-brand-text border-2 border-[#D4AF37]/40 rounded-2xl p-4 md:p-6 shadow-2xl flex flex-col gap-4 text-right">
+          <div className="w-full max-w-4xl bg-white text-brand-text border-2 border-[#D4AF37]/40 rounded-2xl p-3.5 sm:p-4 md:p-6 shadow-2xl flex flex-col gap-3.5 sm:gap-4 text-right">
             
             {/* Region Category Navigation Tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide border-b border-brand-border/60">
@@ -594,7 +594,7 @@ export default function ESimSection({
                 <Globe2 size={13} className="text-[#D4AF37]" />
                 وڵاتە باوەکان بۆ گەشتیاران :
               </span>
-              <div className="flex flex-wrap gap-2 overflow-x-auto pb-1 scrollbar-hide">
+              <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto pb-1.5 scrollbar-hide -mx-1 px-1">
                 {POPULAR_QUICK_DESTINATIONS.map((dest) => {
                   const isSelected = selectedDestination === dest.id;
                   return (
@@ -604,7 +604,7 @@ export default function ESimSection({
                         setSelectedDestination(dest.id);
                         setSearchQuery('');
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border flex items-center gap-1.5 whitespace-nowrap ${
+                      className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer border flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                         isSelected
                           ? 'bg-[#122E1F] text-[#F5DF97] border-[#D4AF37] shadow-sm scale-105'
                           : 'bg-brand-surface text-brand-text border-brand-border hover:border-[#D4AF37]/50'
