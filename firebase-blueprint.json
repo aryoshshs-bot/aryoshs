@@ -137,6 +137,36 @@
         "verifiedBy": { "type": "string" }
       },
       "required": ["id", "code", "fullName", "status", "issuedDate"]
+    },
+    "SpinWheelCode": {
+      "title": "Spin Wheel Code",
+      "description": "Single-use admin-generated code required to spin the Coach Travel prize wheel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 64 },
+        "isUsed": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "usedAt": { "type": "number" },
+        "prize": { "type": "string", "enum": ["nothing", "cashback"] },
+        "prizeLabel": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 200 },
+        "customerName": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["id", "code", "isUsed", "createdAt"]
+    },
+    "SpinWheelMeta": {
+      "title": "Spin Wheel Global State",
+      "description": "Tracks single global cashback prize availability and total spin count.",
+      "type": "object",
+      "properties": {
+        "cashbackClaimed": { "type": "boolean" },
+        "cashbackWinnerCode": { "type": "string", "maxLength": 64 },
+        "cashbackWinnerName": { "type": "string", "maxLength": 120 },
+        "cashbackWinnerAt": { "type": "number" },
+        "totalSpins": { "type": "number" }
+      },
+      "required": ["cashbackClaimed", "totalSpins"]
     }
   },
   "firestore": {
@@ -163,6 +193,14 @@
     "/employees/{employeeId}": {
       "schema": "EmployeeVerification",
       "description": "Official employee verifications issued by Coach Travel management."
+    },
+    "/spin_codes/{codeId}": {
+      "schema": "SpinWheelCode",
+      "description": "Admin-generated single-use codes for spinning the prize wheel."
+    },
+    "/spin_wheel_meta/{metaId}": {
+      "schema": "SpinWheelMeta",
+      "description": "Global prize pool state ensuring cashback can be won at most once."
     }
   }
 }

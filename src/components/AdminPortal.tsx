@@ -54,7 +54,8 @@ import {
   MessageCircle,
   Ticket,
   CreditCard,
-  Info
+  Info,
+  Disc3
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings, Panel, ESimOrder, CustomerUser } from '../types';
@@ -63,6 +64,7 @@ import { orderService } from '../lib/orderService';
 import { customerAuthService, normalizePhoneNumber, formatPhoneForDisplay } from '../lib/customerAuthService';
 import AdminVouchersTab from './AdminVouchersTab';
 import AdminEmployeesTab from './AdminEmployeesTab';
+import AdminSpinWheelTab from './AdminSpinWheelTab';
 
 interface AdminPortalProps {
   onLogout: () => void;
@@ -75,7 +77,7 @@ interface AdminPortalProps {
 }
 
 export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView, settings, onUpdateSettings }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'vouchers' | 'fib_settings' | 'panels' | 'employees'>('packages');
+  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'vouchers' | 'fib_settings' | 'panels' | 'employees' | 'spin_wheel'>('packages');
   const [isUploading, setIsUploading] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
@@ -971,6 +973,24 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 </span>
               </li>
 
+              {/* Spin the Wheel Codes Tab */}
+              <li 
+                onClick={() => setActiveTab('spin_wheel')}
+                className={`px-3 py-3 md:px-5 md:py-3.5 rounded-xl cursor-pointer flex items-center justify-between gap-4 text-sm font-bold uppercase tracking-wide transition-all relative ${
+                  activeTab === 'spin_wheel'
+                    ? 'bg-[#1B402B] border border-[#D4AF37]/40 text-[#F5DF97] shadow-sm'
+                    : 'text-emerald-100/80 hover:bg-[#1B402B]/60 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center justify-center md:justify-start gap-4">
+                  <Disc3 size={20} className="md:w-5 md:h-5 text-[#D4AF37]" />
+                  <span className="hidden md:block">چەرخی بەخت</span>
+                </div>
+                <span className="bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#F5DF97] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 hidden md:inline-block">
+                  کۆد
+                </span>
+              </li>
+
               {/* FIB Settings & QR Tab */}
               <li 
                 onClick={() => setActiveTab('fib_settings')}
@@ -1817,6 +1837,11 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             {/* VIEW: EMPLOYEE VERIFICATION MANAGEMENT */}
             {activeTab === 'employees' && (
               <AdminEmployeesTab />
+            )}
+
+            {/* VIEW: SPIN THE WHEEL CODE MANAGEMENT */}
+            {activeTab === 'spin_wheel' && (
+              <AdminSpinWheelTab />
             )}
 
             {/* VIEW 2: FIB PAYMENT & QR SETTINGS */}

@@ -56,6 +56,60 @@ service cloud.firestore {
       // Manageable by admin portal
       allow write: if true;
     }
+
+    // Validation helpers for Spin Wheel collections
+    function isValidSpinDocId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSpinCode(data) {
+      return data.keys().hasAll(['id', 'code', 'isUsed', 'createdAt'])
+        && data.keys().hasOnly(['id', 'code', 'isUsed', 'createdAt', 'usedAt', 'prize', 'prizeLabel', 'note', 'customerName'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.code is string && data.code.size() >= 3 && data.code.size() <= 64
+        && data.isUsed is bool
+        && data.createdAt is number
+        && (!('usedAt' in data) || data.usedAt is number)
+        && (!('prize' in data) || (data.prize is string && data.prize in ['nothing', 'cashback']))
+        && (!('prizeLabel' in data) || (data.prizeLabel is string && data.prizeLabel.size() <= 120))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+        && (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 120));
+    }
+
+    function isValidSpinMeta(data) {
+      return data.keys().hasAll(['cashbackClaimed', 'totalSpins'])
+        && data.keys().hasOnly(['cashbackClaimed', 'cashbackWinnerCode', 'cashbackWinnerName', 'cashbackWinnerAt', 'totalSpins'])
+        && data.cashbackClaimed is bool
+        && data.totalSpins is number && data.totalSpins >= 0
+        && (!('cashbackWinnerCode' in data) || (data.cashbackWinnerCode is string && data.cashbackWinnerCode.size() <= 64))
+        && (!('cashbackWinnerName' in data) || (data.cashbackWinnerName is string && data.cashbackWinnerName.size() <= 120))
+        && (!('cashbackWinnerAt' in data) || data.cashbackWinnerAt is number);
+    }
+
+    // 7. Spin the Wheel Single-Use Codes (Admin generated)
+    match /spin_codes/{codeId} {
+      allow read: if true;
+      allow create: if isValidSpinDocId(codeId)
+        && isValidSpinCode(request.resource.data)
+        && request.resource.data.isUsed == false;
+      allow update: if isValidSpinDocId(codeId)
+        && isValidSpinCode(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.code == resource.data.code
+        && request.resource.data.createdAt == resource.data.createdAt
+        && resource.data.isUsed == false
+        && request.resource.data.isUsed == true;
+      allow delete: if isValidSpinDocId(codeId);
+    }
+
+    // 8. Spin the Wheel Global Prize Pool State
+    match /spin_wheel_meta/{metaId} {
+      allow read: if true;
+      allow create: if isValidSpinDocId(metaId) && isValidSpinMeta(request.resource.data);
+      allow update: if isValidSpinDocId(metaId) && isValidSpinMeta(request.resource.data);
+      allow delete: if false;
+    }
   }
 }
+
 

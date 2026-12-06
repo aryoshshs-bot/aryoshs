@@ -17,6 +17,7 @@ import LoginCard from './components/LoginCard';
 import PDFViewer from './components/PDFViewer';
 import ESimSection from './components/ESimSection';
 import EmployeeVerificationPage from './components/EmployeeVerificationPage';
+import SpinWheelSection from './components/SpinWheelSection';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { packageService } from './lib/packageService';
@@ -128,6 +129,22 @@ function MainContent() {
         <Route path="/esim" element={
           <ESimSection 
             settings={settings}
+            onBackToPackages={() => navigate('/')}
+          />
+        } />
+
+        <Route path="/spin" element={
+          <SpinWheelSection
+            settings={settings}
+            standalone
+            onBackToPackages={() => navigate('/')}
+          />
+        } />
+
+        <Route path="/wheel" element={
+          <SpinWheelSection
+            settings={settings}
+            standalone
             onBackToPackages={() => navigate('/')}
           />
         } />

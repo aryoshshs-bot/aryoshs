@@ -26,11 +26,13 @@ import {
   LogIn,
   ShoppingBag,
   LogOut,
-  ChevronDown
+  ChevronDown,
+  Disc3
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings, CustomerUser } from '../types';
 import ESimSection from './ESimSection';
+import SpinWheelSection from './SpinWheelSection';
 import CustomerAuthModal from './CustomerAuthModal';
 import CustomerOrdersModal from './CustomerOrdersModal';
 import { customerAuthService } from '../lib/customerAuthService';
@@ -241,7 +243,7 @@ const PanelSection: React.FC<PanelSectionProps> = ({ tag, title, text, color, ic
 export default function PublicGallery({ pdfList, onView, onAdminClick, settings }: PublicGalleryProps) {
   const { tag } = useParams<{ tag: string }>();
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'packages' | 'esim'>('packages');
+  const [activeTab, setActiveTab] = useState<'packages' | 'esim' | 'spin'>('packages');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -261,9 +263,11 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
   }, []);
 
   useEffect(() => {
-    // If URL has ?tab=esim or ?section=esim
-    if (searchParams.get('tab') === 'esim' || searchParams.get('section') === 'esim') {
+    const tabParam = searchParams.get('tab') || searchParams.get('section');
+    if (tabParam === 'esim') {
       setActiveTab('esim');
+    } else if (tabParam === 'spin' || tabParam === 'wheel') {
+      setActiveTab('spin');
     }
   }, [searchParams]);
 
@@ -383,7 +387,18 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
             >
               <Wifi size={14} className={activeTab === 'esim' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
               <span>سیمکارتی eSIM</span>
-              <span className="bg-[#122E1F] text-[#F5DF97] text-[9px] font-black px-1.5 py-0.5 rounded border border-[#D4AF37]/40">نوێ</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('spin')}
+              className={`px-4 py-2 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeTab === 'spin'
+                  ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                  : 'text-emerald-100/90 hover:text-white'
+              }`}
+            >
+              <Disc3 size={14} className={activeTab === 'spin' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <span>چەرخی بەخت</span>
             </button>
           </div>
           
@@ -462,38 +477,52 @@ export default function PublicGallery({ pdfList, onView, onAdminClick, settings 
         </div>
 
         {/* Mobile / Tablet Compact Segmented Tab Switcher */}
-        <div className="lg:hidden border-t border-[#D4AF37]/20 bg-[#0d2217]/80 px-3.5 py-1.5">
-          <div className="grid grid-cols-2 gap-1.5 max-w-md mx-auto">
+        <div className="lg:hidden border-t border-[#D4AF37]/20 bg-[#0d2217]/80 px-3 py-1.5">
+          <div className="grid grid-cols-3 gap-1.5 max-w-lg mx-auto">
             <button 
               onClick={() => setActiveTab('packages')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`min-h-[38px] px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
                 activeTab === 'packages'
                   ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
                   : 'text-emerald-100/85 hover:text-white bg-white/5'
               }`}
             >
-              <Plane size={14} className={activeTab === 'packages' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <Plane size={13} className={activeTab === 'packages' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
               <span>پاکێجەکان</span>
             </button>
 
             <button 
               onClick={() => setActiveTab('esim')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`min-h-[38px] px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
                 activeTab === 'esim'
                   ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
                   : 'text-emerald-100/85 hover:text-white bg-white/5'
               }`}
             >
-              <Wifi size={14} className={activeTab === 'esim' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
-              <span>سیمکارتی eSIM</span>
+              <Wifi size={13} className={activeTab === 'esim' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <span>eSIM</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('spin')}
+              className={`min-h-[38px] px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
+                activeTab === 'spin'
+                  ? 'bg-[#D4AF37] text-[#0d2217] shadow-sm'
+                  : 'text-emerald-100/85 hover:text-white bg-white/5'
+              }`}
+            >
+              <Disc3 size={13} className={activeTab === 'spin' ? 'text-[#0d2217]' : 'text-[#D4AF37]'} />
+              <span>چەرخی بەخت</span>
             </button>
           </div>
         </div>
       </nav>
 
-      {/* Conditionally Render eSIM View or Regular Packages Gallery */}
+      {/* Conditionally Render eSIM View, Spin the Wheel, or Regular Packages Gallery */}
       {activeTab === 'esim' ? (
         <ESimSection settings={settings} onBackToPackages={() => setActiveTab('packages')} />
+      ) : activeTab === 'spin' ? (
+        <SpinWheelSection settings={settings} onBackToPackages={() => setActiveTab('packages')} />
       ) : (
         <>
           {/* Hero Header Presentation */}

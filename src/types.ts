@@ -167,3 +167,26 @@ export interface EmployeeVerification {
   verifiedBy?: string; // "کۆمپانیای کۆچ تراڤڵ (Coach Travel Management)"
 }
 
+export type SpinPrizeType = 'smartphone' | 'cashback' | 'nothing';
+
+export interface SpinWheelCode {
+  id: string;
+  code: string;
+  isUsed: boolean;
+  createdAt: number;
+  usedAt?: number;
+  prize?: 'nothing' | 'cashback';
+  prizeLabel?: string;
+  note?: string;
+  customerName?: string;
+}
+
+export interface SpinWheelMeta {
+  cashbackClaimed: boolean;
+  cashbackWinnerCode?: string;
+  cashbackWinnerName?: string;
+  cashbackWinnerAt?: number;
+  totalSpins: number;
+}
+
+
