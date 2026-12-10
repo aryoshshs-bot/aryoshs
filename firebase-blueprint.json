@@ -167,6 +167,51 @@
         "totalSpins": { "type": "number" }
       },
       "required": ["cashbackClaimed", "totalSpins"]
+    },
+    "QistStaffAccount": {
+      "title": "Qist Staff Account",
+      "description": "Staff login credentials created in Admin Panel for managing employee installment (Qist) plans.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 48, "pattern": "^[a-z0-9._-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "passwordSalt": { "type": "string", "maxLength": 64 },
+        "passwordHash": { "type": "string", "maxLength": 128 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "branch": { "type": "string", "maxLength": 100 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "lastLoginAt": { "type": "number" }
+      },
+      "required": ["id", "username", "fullName", "passwordSalt", "passwordHash", "isActive", "createdAt"]
+    },
+    "QistContract": {
+      "title": "Qist Installment Contract",
+      "description": "Employee installment (Qist) contract with payment schedule and shareable public status link.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 32 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
+        "workplace": { "type": "string", "maxLength": 150 },
+        "serviceTitle": { "type": "string", "maxLength": 150 },
+        "currency": { "type": "string", "enum": ["IQD", "USD"] },
+        "totalAmount": { "type": "number" },
+        "downPayment": { "type": "number" },
+        "durationMonths": { "type": "number" },
+        "monthlyAmount": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "installments": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "createdByStaffId": { "type": "string", "maxLength": 64 },
+        "createdByStaffName": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "code", "customerName", "customerPhone", "currency", "totalAmount", "downPayment", "durationMonths", "monthlyAmount", "startDate", "installments", "status", "createdAt", "createdByStaffId", "createdByStaffName"]
     }
   },
   "firestore": {
@@ -201,6 +246,14 @@
     "/spin_wheel_meta/{metaId}": {
       "schema": "SpinWheelMeta",
       "description": "Global prize pool state ensuring cashback can be won at most once."
+    },
+    "/qist_staff/{staffId}": {
+      "schema": "QistStaffAccount",
+      "description": "Qist staff accounts managed by the Admin Panel."
+    },
+    "/qist_contracts/{contractId}": {
+      "schema": "QistContract",
+      "description": "Installment (Qist) contracts for salaried employees with public lookup links."
     }
   }
 }

@@ -18,6 +18,8 @@ import PDFViewer from './components/PDFViewer';
 import ESimSection from './components/ESimSection';
 import EmployeeVerificationPage from './components/EmployeeVerificationPage';
 import SpinWheelSection from './components/SpinWheelSection';
+import QistStaffPortal from './components/QistStaffPortal';
+import QistCustomerPage from './components/QistCustomerPage';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { packageService } from './lib/packageService';
@@ -169,6 +171,10 @@ function MainContent() {
         <Route path="/verify-employee" element={<EmployeeVerificationPage />} />
         <Route path="/verify/:code" element={<EmployeeVerificationPage />} />
         <Route path="/verify" element={<EmployeeVerificationPage />} />
+
+        <Route path="/qist-staff" element={<QistStaffPortal />} />
+        <Route path="/qist/:code" element={<QistCustomerPage />} />
+        <Route path="/qist" element={<QistCustomerPage />} />
 
         <Route path="/login" element={
           <div className="relative">

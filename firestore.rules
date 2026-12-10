@@ -109,7 +109,86 @@ service cloud.firestore {
       allow update: if isValidSpinDocId(metaId) && isValidSpinMeta(request.resource.data);
       allow delete: if false;
     }
+
+    // Validation helpers for Qist (Installments) collections
+    function isValidQistDocId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidQistStaff(data) {
+      return data.keys().hasAll(['id', 'username', 'fullName', 'passwordSalt', 'passwordHash', 'isActive', 'createdAt'])
+        && data.keys().hasOnly(['id', 'username', 'fullName', 'passwordSalt', 'passwordHash', 'phone', 'branch', 'isActive', 'createdAt', 'lastLoginAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 48 && data.username.matches('^[a-z0-9._-]+$')
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.passwordSalt is string && data.passwordSalt.size() >= 16 && data.passwordSalt.size() <= 64
+        && data.passwordHash is string && data.passwordHash.size() >= 32 && data.passwordHash.size() <= 128
+        && data.isActive is bool
+        && data.createdAt is number
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('branch' in data) || (data.branch is string && data.branch.size() <= 100))
+        && (!('lastLoginAt' in data) || data.lastLoginAt is number);
+    }
+
+    function isValidQistContract(data) {
+      return data.keys().hasAll([
+          'id', 'code', 'customerName', 'customerPhone', 'currency',
+          'totalAmount', 'downPayment', 'durationMonths', 'monthlyAmount',
+          'startDate', 'installments', 'status', 'createdAt',
+          'createdByStaffId', 'createdByStaffName'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'customerName', 'customerPhone', 'workplace', 'serviceTitle',
+          'currency', 'totalAmount', 'downPayment', 'durationMonths', 'monthlyAmount',
+          'startDate', 'installments', 'status', 'createdAt', 'updatedAt',
+          'createdByStaffId', 'createdByStaffName', 'notes'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.code is string && data.code.size() >= 4 && data.code.size() <= 32
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 32
+        && data.currency is string && data.currency in ['IQD', 'USD']
+        && data.totalAmount is number && data.totalAmount > 0
+        && data.downPayment is number && data.downPayment >= 0 && data.downPayment <= data.totalAmount
+        && data.durationMonths is number && data.durationMonths >= 1 && data.durationMonths <= 60
+        && data.monthlyAmount is number && data.monthlyAmount >= 0
+        && data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 20
+        && data.installments is list && data.installments.size() >= 1 && data.installments.size() <= 60
+        && data.status is string && data.status in ['active', 'completed']
+        && data.createdAt is number
+        && data.createdByStaffId is string && data.createdByStaffId.size() >= 1 && data.createdByStaffId.size() <= 64
+        && data.createdByStaffName is string && data.createdByStaffName.size() >= 1 && data.createdByStaffName.size() <= 120
+        && (!('workplace' in data) || (data.workplace is string && data.workplace.size() <= 150))
+        && (!('serviceTitle' in data) || (data.serviceTitle is string && data.serviceTitle.size() <= 150))
+        && (!('updatedAt' in data) || data.updatedAt is number)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
+    }
+
+    // 9. Qist Staff Login Accounts (Managed by Admin Panel)
+    match /qist_staff/{staffId} {
+      allow read: if true;
+      allow create: if isValidQistDocId(staffId) && isValidQistStaff(request.resource.data);
+      allow update: if isValidQistDocId(staffId)
+        && isValidQistStaff(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidQistDocId(staffId);
+    }
+
+    // 10. Qist Installment Contracts (Publicly verifiable by shareable link, managed by Qist Staff & Admin)
+    match /qist_contracts/{contractId} {
+      allow read: if true;
+      allow create: if isValidQistDocId(contractId) && isValidQistContract(request.resource.data);
+      allow update: if isValidQistDocId(contractId)
+        && isValidQistContract(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.code == resource.data.code
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidQistDocId(contractId);
+    }
   }
 }
+
 
 

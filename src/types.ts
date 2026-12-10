@@ -189,4 +189,50 @@ export interface SpinWheelMeta {
   totalSpins: number;
 }
 
+export interface QistStaffAccount {
+  id: string;
+  username: string;
+  fullName: string;
+  passwordSalt: string;
+  passwordHash: string;
+  phone?: string;
+  branch?: string;
+  isActive: boolean;
+  createdAt: number;
+  lastLoginAt?: number;
+}
+
+export interface QistInstallmentItem {
+  index: number; // 1-based installment number
+  dueDate: string; // YYYY-MM-DD
+  amount: number;
+  isPaid: boolean;
+  paidAt?: number;
+  collectedBy?: string;
+  note?: string;
+}
+
+export interface QistContract {
+  id: string;
+  code: string; // Shareable lookup code e.g. "QST-7K4M9P"
+  customerName: string;
+  customerPhone: string;
+  workplace?: string; // Ministry / government office (موچەخۆر)
+  serviceTitle?: string; // Trip / ticket / package description
+  currency: 'IQD' | 'USD';
+  totalAmount: number;
+  downPayment: number;
+  durationMonths: number;
+  monthlyAmount: number;
+  startDate: string; // YYYY-MM-DD
+  installments: QistInstallmentItem[];
+  status: 'active' | 'completed';
+  createdAt: number;
+  updatedAt?: number;
+  createdByStaffId: string;
+  createdByStaffName: string;
+  notes?: string;
+}
+
+
 

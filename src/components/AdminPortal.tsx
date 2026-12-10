@@ -55,7 +55,8 @@ import {
   Ticket,
   CreditCard,
   Info,
-  Disc3
+  Disc3,
+  Wallet
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PDFMetadata, AppSettings, Panel, ESimOrder, CustomerUser } from '../types';
@@ -65,6 +66,7 @@ import { customerAuthService, normalizePhoneNumber, formatPhoneForDisplay } from
 import AdminVouchersTab from './AdminVouchersTab';
 import AdminEmployeesTab from './AdminEmployeesTab';
 import AdminSpinWheelTab from './AdminSpinWheelTab';
+import AdminQistTab from './AdminQistTab';
 
 interface AdminPortalProps {
   onLogout: () => void;
@@ -77,7 +79,7 @@ interface AdminPortalProps {
 }
 
 export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onView, settings, onUpdateSettings }: AdminPortalProps) {
-  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'vouchers' | 'fib_settings' | 'panels' | 'employees' | 'spin_wheel'>('packages');
+  const [activeTab, setActiveTab] = useState<'packages' | 'orders' | 'users' | 'vouchers' | 'fib_settings' | 'panels' | 'employees' | 'spin_wheel' | 'qist'>('packages');
   const [isUploading, setIsUploading] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [uploadTitle, setUploadTitle] = useState('');
@@ -991,6 +993,24 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
                 </span>
               </li>
 
+              {/* Qist (Installments for Salaried Employees) Tab */}
+              <li 
+                onClick={() => setActiveTab('qist')}
+                className={`px-3 py-3 md:px-5 md:py-3.5 rounded-xl cursor-pointer flex items-center justify-between gap-4 text-sm font-bold uppercase tracking-wide transition-all relative ${
+                  activeTab === 'qist'
+                    ? 'bg-[#1B402B] border border-[#D4AF37]/40 text-[#F5DF97] shadow-sm'
+                    : 'text-emerald-100/80 hover:bg-[#1B402B]/60 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center justify-center md:justify-start gap-4">
+                  <Wallet size={20} className="md:w-5 md:h-5 text-[#D4AF37]" />
+                  <span className="hidden md:block">قیستی موچەخۆران</span>
+                </div>
+                <span className="bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#F5DF97] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 hidden md:inline-block">
+                  نوێ
+                </span>
+              </li>
+
               {/* FIB Settings & QR Tab */}
               <li 
                 onClick={() => setActiveTab('fib_settings')}
@@ -1842,6 +1862,11 @@ export default function AdminPortal({ onLogout, pdfList, onUpload, onDelete, onV
             {/* VIEW: SPIN THE WHEEL CODE MANAGEMENT */}
             {activeTab === 'spin_wheel' && (
               <AdminSpinWheelTab />
+            )}
+
+            {/* VIEW: QIST STAFF & INSTALLMENT PLANS */}
+            {activeTab === 'qist' && (
+              <AdminQistTab />
             )}
 
             {/* VIEW 2: FIB PAYMENT & QR SETTINGS */}

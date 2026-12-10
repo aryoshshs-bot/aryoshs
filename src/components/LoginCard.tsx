@@ -4,8 +4,9 @@
  */
 
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Lock, ArrowRight, ShieldCheck, Loader2, Plane } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Loader2, Plane, Wallet, AlertCircle } from 'lucide-react';
 
 interface LoginCardProps {
   onLogin: () => void;
@@ -13,14 +14,16 @@ interface LoginCardProps {
 
 export default function LoginCard({ onLogin }: LoginCardProps) {
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (password === 'coach2020') {
+        setErrorMessage(null);
         onLogin();
     } else {
-        alert('وشەی نهێنی هەڵەیە. تکایە دووبارە هەوڵ بدەرەوە.');
+        setErrorMessage('وشەی نهێنی هەڵەیە. تکایە دووبارە هەوڵ بدەرەوە.');
     }
   };
 
@@ -67,6 +70,12 @@ export default function LoginCard({ onLogin }: LoginCardProps) {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            {errorMessage && (
+              <div className="flex items-center gap-2 bg-red-950/60 border border-red-400/40 text-red-200 px-4 py-3 rounded-xl text-xs font-bold">
+                <AlertCircle size={16} className="shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
             <div className="space-y-2.5">
               <label className="text-xs font-sans font-bold text-emerald-100/80 mr-1">
                 وشەی نهێنی چوونەژوورەوە
@@ -76,7 +85,10 @@ export default function LoginCard({ onLogin }: LoginCardProps) {
                     type="password" 
                     placeholder="وشەی نهێنی بنووسە..." 
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
                     className="w-full bg-[#0d2217] border-2 border-[#D4AF37]/30 rounded-xl px-5 py-4 text-base font-sans font-bold focus:outline-none focus:border-[#D4AF37] transition-all text-white placeholder:text-emerald-100/30"
                   />
                   <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#D4AF37]">
@@ -100,11 +112,14 @@ export default function LoginCard({ onLogin }: LoginCardProps) {
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-[#D4AF37]/20 flex flex-col items-center gap-3">
-             <div className="flex items-center gap-2.5 bg-[#1B402B] px-3 py-1 rounded-full border border-[#D4AF37]/20">
-                <div className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
-                <span className="text-[10px] font-bold text-[#F5DF97]">سیستەمی پارێزراو</span>
-             </div>
+          <div className="mt-6 pt-5 border-t border-[#D4AF37]/20 flex flex-col items-center gap-3">
+             <Link
+               to="/qist-staff"
+               className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0d2217] hover:bg-[#1B402B] border border-[#D4AF37]/30 text-[#F5DF97] text-xs font-extrabold transition-colors"
+             >
+               <Wallet size={15} className="text-[#D4AF37]" />
+               <span>چوونەژوورەوەی کارمەندانی قیست</span>
+             </Link>
              <p className="text-[10px] text-center text-emerald-100/60 leading-relaxed font-medium">
                ئەم شوێنە پارێزراوە. تەنها کەسانی دەسەڵاتدار دەتوانن بچنە ژوورەوە.
              </p>
